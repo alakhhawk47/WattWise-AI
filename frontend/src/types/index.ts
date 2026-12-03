@@ -1,5 +1,7 @@
 // Shared TypeScript types for WattWise AI
 
+import type { InstitutionType, RoomType } from "./database";
+
 export interface User {
   id: string;
   email: string;
@@ -13,29 +15,63 @@ export interface NavItem {
   icon: string;
 }
 
-// Dashboard types — Phase 2A
+// Dashboard & Multi-Tenant Campus types
 
 export type ClassroomStatus = "normal" | "warning" | "high-usage";
 
+export interface CollegeFormInput {
+  institution_name: string;
+  institution_type: InstitutionType;
+  campus_name: string;
+  city: string;
+  state: string;
+  address: string;
+  contact_email: string;
+  contact_phone: string;
+}
+
+export interface ClassroomFormInput {
+  name: string;
+  building: string;
+  floor: number;
+  roomType: RoomType;
+  capacity: number;
+  lightsCount: number;
+  fansCount: number;
+  acCount: number;
+  otherEquipment?: string;
+  estimatedPowerCapacity?: number | null;
+}
+
 export interface Classroom {
   id: string;
+  collegeId?: string;
   name: string;
-  building?: string;
-  floor?: number;
-  capacity?: number;
+  building: string;
+  floor: number;
+  roomType: RoomType;
+  capacity: number;
+  lightsCount: number;
+  fansCount: number;
+  acCount: number;
+  otherEquipment?: string;
+  estimatedPowerCapacity?: number | null;
   occupancy: number;
   temperature: number;
   humidity: number;
   lightsOn: boolean;
   fansOn: boolean;
+  acOn: boolean;
   currentPower: number;
   expectedPower: number;
   riskScore: number;
   status: ClassroomStatus;
+  isSimulated: boolean;
 }
 
 export interface Alert {
   id: string;
+  collegeId?: string;
   roomId: string;
   roomName: string;
   message: string;
@@ -46,6 +82,8 @@ export interface Alert {
 
 export interface Recommendation {
   id: string;
+  collegeId?: string;
+  roomId?: string;
   message: string;
   type: "optimization" | "alert" | "positive";
   problem: string;
@@ -92,6 +130,7 @@ export interface ChartData {
 
 export interface ReportItem {
   id: string;
+  collegeId?: string;
   title: string;
   description: string;
   generatedDate: string;

@@ -40,40 +40,44 @@ const features = [
 ];
 
 export function LandingPage() {
-  const { user, loading } = useAuth();
+  const { user, college, onboardingCompleted, loading } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect authenticated users straight to the dashboard
+  // Redirect authenticated users based on college onboarding state
   useEffect(() => {
     if (!loading && user) {
-      navigate("/dashboard", { replace: true });
+      if (college && onboardingCompleted) {
+        navigate("/dashboard", { replace: true });
+      } else {
+        navigate("/onboarding", { replace: true });
+      }
     }
-  }, [user, loading, navigate]);
+  }, [user, college, onboardingCompleted, loading, navigate]);
 
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
       <nav className="border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 gap-3">
+          <div className="flex items-center gap-2.5 shrink-0 whitespace-nowrap">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary shrink-0">
               <Zap className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="text-xl font-bold text-foreground">
+            <span className="text-lg sm:text-xl font-bold text-foreground">
               WattWise AI
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               to="/login"
-              className="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="flex min-h-[44px] items-center justify-center rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Sign In
             </Link>
             <Link
               to="/login"
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+              className="flex min-h-[44px] items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               Get Started
             </Link>
@@ -88,32 +92,32 @@ export function LandingPage() {
         <div className="absolute -top-40 right-0 h-96 w-96 rounded-full bg-primary/5 blur-3xl" />
         <div className="absolute -bottom-40 left-0 h-96 w-96 rounded-full bg-accent/5 blur-3xl" />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32 lg:px-8 lg:py-40">
+        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-32 lg:px-8 lg:py-40">
           <div className="mx-auto max-w-3xl text-center">
             {/* Badge */}
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-sm font-medium text-primary">
-              <Leaf className="h-4 w-4" />
-              Microsoft 1M1B Showcase Project
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-xs sm:text-sm font-medium text-primary max-w-full text-center">
+              <Leaf className="h-4 w-4 shrink-0" />
+              <span>Microsoft 1M1B Showcase Project</span>
             </div>
 
-            <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+            <h1 className="text-[1.75rem] leading-[1.2] font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl break-words">
               Smart Energy Monitoring{" "}
               <span className="bg-gradient-to-r from-primary to-watt-lime bg-clip-text text-transparent">
                 for Classrooms
               </span>
             </h1>
 
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
+            <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg sm:leading-8 lg:text-xl">
               WattWise AI uses occupancy and device-usage signals to detect
               potential electricity wastage, explain abnormal behaviour, and help
               campus facility teams respond faster.
             </p>
 
             {/* CTA buttons */}
-            <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+            <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row w-full max-w-md sm:max-w-none mx-auto">
               <Link
                 to="/login"
-                className="group inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all"
+                className="group flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all"
               >
                 Get Started
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -122,7 +126,7 @@ export function LandingPage() {
                 href="https://github.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-6 py-3 text-base font-semibold text-foreground hover:bg-muted transition-all"
+                className="flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-border bg-card px-6 py-3 text-base font-semibold text-foreground hover:bg-muted transition-all"
               >
                 <ExternalLink className="h-4 w-4" />
                 View on GitHub
@@ -244,7 +248,7 @@ export function LandingPage() {
       {/* CTA Section */}
       <section className="py-20 sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-watt-forest to-watt-green-900 px-8 py-16 text-center shadow-2xl sm:px-16">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-watt-forest to-watt-green-900 px-5 py-12 text-center shadow-2xl sm:px-16 sm:py-16">
             <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-watt-lime/10 blur-3xl" />
             <div className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
 
@@ -271,7 +275,7 @@ export function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-border bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
+          <div className="flex flex-col items-center justify-between gap-4 text-center md:flex-row md:text-left">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
                 <Zap className="h-4 w-4 text-primary-foreground" />
@@ -281,9 +285,9 @@ export function LandingPage() {
               </span>
             </div>
 
-            <div className="flex items-center gap-6 text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground md:justify-start">
               <span>Microsoft 1M1B Showcase</span>
-              <span>•</span>
+              <span className="hidden sm:inline">•</span>
               <span>JSS Academy of Technical Education, Noida</span>
             </div>
 

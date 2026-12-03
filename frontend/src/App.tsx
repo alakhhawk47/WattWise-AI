@@ -7,6 +7,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { LandingPage } from "@/pages/LandingPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { OnboardingPage } from "@/pages/OnboardingPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 
 // Lazy-loaded heavy pages for performance
@@ -38,10 +39,20 @@ function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
 
-              {/* Protected routes with app layout */}
+              {/* Protected onboarding route (authenticated, before onboarding complete) */}
+              <Route
+                path="/onboarding"
+                element={
+                  <ProtectedRoute requireOnboarding={false}>
+                    <OnboardingPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Protected routes with app layout (requires completed college onboarding) */}
               <Route
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requireOnboarding={true}>
                     <AppLayout />
                   </ProtectedRoute>
                 }

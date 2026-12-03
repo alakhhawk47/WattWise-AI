@@ -10,6 +10,7 @@ export function useDashboardData() {
     summaryCards,
     chartData,
     lastUpdated,
+    isLoading,
     isRefreshing,
     refreshData,
   } = useApp();
@@ -20,7 +21,7 @@ export function useDashboardData() {
     recommendations,
     summaryCards,
     chartData,
-    isLoading: false,
+    isLoading,
     isRefreshing,
     lastUpdated,
     refresh: refreshData,

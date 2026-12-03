@@ -25,7 +25,7 @@ export const PowerBarChart = memo(function PowerBarChart({ data }: PowerBarChart
         <h3 className="text-sm font-semibold text-foreground">Power Distribution</h3>
         <p className="text-xs text-muted-foreground">By building zone (kW)</p>
       </div>
-      <div className="h-[260px] w-full">
+      <div className="h-[220px] w-full min-w-0 sm:h-[260px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} vertical={false} />

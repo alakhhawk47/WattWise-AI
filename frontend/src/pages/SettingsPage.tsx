@@ -16,19 +16,25 @@ import {
   Upload,
   Trash2,
   Loader2,
+  Building2,
+  School,
+  ArrowRight,
 } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";
 import { useApp } from "@/context/AppContext";
 import { useToast } from "@/components/ui/Toast";
 import { storageService } from "@/services/storageService";
+import { collegeService } from "@/services/collegeService";
+import { CollegeFormFields } from "@/components/college/CollegeFormFields";
+import type { CollegeFormInput } from "@/types";
 import { getInitials } from "@/utils";
 import { cn } from "@/lib/utils";
 
 export function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
-  const { user, profile, updateProfileState, signOut } = useAuth();
-  const { settings, updateSettings } = useApp();
+  const { user, profile, college, setCollegeState, updateProfileState, signOut } = useAuth();
+  const { settings, updateSettings, classrooms } = useApp();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -36,6 +42,7 @@ export function SettingsPage() {
   const [email, setEmail] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isSavingCollege, setIsSavingCollege] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isDeletingAvatar, setIsDeletingAvatar] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -160,6 +167,37 @@ export function SettingsPage() {
     }
   };
 
+  const handleSaveCollege = async (input: CollegeFormInput) => {
+    if (!user?.id || !college?.id) return;
+    setIsSavingCollege(true);
+    try {
+      const updated = await collegeService.updateCollege(college.id, user.id, {
+        institution_name: input.institution_name,
+        institution_type: input.institution_type,
+        campus_name: input.campus_name,
+        city: input.city,
+        state: input.state,
+        address: input.address,
+        contact_email: input.contact_email,
+        contact_phone: input.contact_phone || null,
+      });
+      setCollegeState(updated);
+      showToast({
+        title: "Institution Updated",
+        message: `${updated.institution_name} changes saved across your workspace.`,
+        type: "success",
+      });
+    } catch (err) {
+      showToast({
+        title: "Update Failed",
+        message: err instanceof Error ? err.message : "Failed to update institution profile.",
+        type: "error",
+      });
+    } finally {
+      setIsSavingCollege(false);
+    }
+  };
+
   const handleToggleTheme = () => {
     toggleTheme();
     const nextTheme = theme === "light" ? "Dark" : "Light";
@@ -182,7 +220,7 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl animate-fade-in">
+    <div className="space-y-6 max-w-4xl min-w-0 animate-fade-in">
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="rounded-lg bg-primary/10 p-2">
@@ -198,8 +236,41 @@ export function SettingsPage() {
 
       {/* Settings Sections */}
       <div className="space-y-4">
+        {/* Institution Profile Section */}
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4 card-hover">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-border">
+            <div className="flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-primary" />
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Institution Profile</h3>
+                <p className="text-xs text-muted-foreground">
+                  Update your college details and campus contact information.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate("/classrooms")}
+              className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors shrink-0"
+            >
+              <School className="h-3.5 w-3.5 text-primary" />
+              Manage Classrooms ({classrooms.length})
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <CollegeFormFields
+            initialCollege={college}
+            defaultEmail={user?.email || ""}
+            submitLabel="Save Institution Changes"
+            isSubmitting={isSavingCollege}
+            onSubmit={handleSaveCollege}
+          />
+        </div>
+
         {/* User Profile Section */}
-        <div className="rounded-2xl border border-border bg-card p-6 space-y-4 card-hover">
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4 card-hover">
           <div className="flex items-center gap-2 pb-2 border-b border-border">
             <UserIcon className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">User Profile</h3>
@@ -253,7 +324,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploadingAvatar || isDeletingAvatar}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {isUploadingAvatar ? (
                     <>
@@ -278,7 +349,7 @@ export function SettingsPage() {
                     type="button"
                     onClick={handleDeleteAvatar}
                     disabled={isUploadingAvatar || isDeletingAvatar}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400 px-3 py-1.5 text-xs font-medium hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-red-500"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400 px-3.5 py-2 text-xs font-medium hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-red-500"
                   >
                     {isDeletingAvatar ? (
                       <>
@@ -310,7 +381,7 @@ export function SettingsPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Your full name"
-                  className="w-full rounded-lg border border-input bg-muted/50 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full min-h-[44px] rounded-lg border border-input bg-muted/50 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
 
@@ -325,7 +396,7 @@ export function SettingsPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="user@example.com"
-                  className="w-full rounded-lg border border-input bg-muted/50 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full min-h-[44px] rounded-lg border border-input bg-muted/50 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
             </div>
@@ -334,7 +405,7 @@ export function SettingsPage() {
               <button
                 type="submit"
                 disabled={isSavingProfile}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <Save className="h-3.5 w-3.5" />
                 {isSavingProfile ? "Saving..." : "Save Profile"}
@@ -344,13 +415,13 @@ export function SettingsPage() {
         </div>
 
         {/* Appearance & Theme */}
-        <div className="rounded-2xl border border-border bg-card p-6 space-y-4 card-hover">
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4 card-hover">
           <div className="flex items-center gap-2 pb-2 border-b border-border">
             <Sun className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">Appearance</h3>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-sm font-medium text-foreground">Application Theme</p>
               <p className="text-xs text-muted-foreground">
@@ -360,7 +431,7 @@ export function SettingsPage() {
             <button
               onClick={handleToggleTheme}
               aria-label={`Toggle theme to ${theme === "light" ? "dark" : "light"} mode`}
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-border bg-muted/50 px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary shrink-0"
             >
               {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
               Toggle to {theme === "light" ? "Dark" : "Light"}
@@ -369,14 +440,14 @@ export function SettingsPage() {
         </div>
 
         {/* Real-time Data & Refresh Rate */}
-        <div className="rounded-2xl border border-border bg-card p-6 space-y-4 card-hover">
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4 card-hover">
           <div className="flex items-center gap-2 pb-2 border-b border-border">
             <RefreshCw className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">Data Telemetry & Refresh</h3>
           </div>
 
           {/* Auto Refresh Toggle */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-medium text-foreground">Auto Refresh Data</p>
               <p className="text-xs text-muted-foreground">
@@ -409,7 +480,7 @@ export function SettingsPage() {
           </div>
 
           {/* Refresh Interval Selector */}
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-muted-foreground" />
               <div>
@@ -429,7 +500,7 @@ export function SettingsPage() {
                 });
               }}
               aria-label="Select refresh interval"
-              className="rounded-lg border border-input bg-muted/50 px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="rounded-lg min-h-[44px] border border-input bg-muted/50 px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value={3}>Every 3 seconds</option>
               <option value={5}>Every 5 seconds (Default)</option>
@@ -440,13 +511,13 @@ export function SettingsPage() {
         </div>
 
         {/* Notifications & System Preferences */}
-        <div className="rounded-2xl border border-border bg-card p-6 space-y-4 card-hover">
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4 card-hover">
           <div className="flex items-center gap-2 pb-2 border-b border-border">
             <Bell className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">Notifications & Alerts</h3>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-medium text-foreground">Notification Alerts</p>
               <p className="text-xs text-muted-foreground">Receive pop-up alerts for high energy usage events.</p>
@@ -482,7 +553,7 @@ export function SettingsPage() {
           <button
             onClick={handleSignOut}
             aria-label="Sign out of application"
-            className="flex items-center justify-center gap-2 w-full rounded-xl border border-red-200 bg-red-50 dark:bg-red-500/10 dark:border-red-500/20 px-4 py-3 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors focus-visible:ring-2 focus-visible:ring-red-500"
+            className="flex min-h-[44px] items-center justify-center gap-2 w-full rounded-xl border border-red-200 bg-red-50 dark:bg-red-500/10 dark:border-red-500/20 px-4 py-3 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors focus-visible:ring-2 focus-visible:ring-red-500"
           >
             <LogOut className="h-4 w-4" />
             Sign Out of Application

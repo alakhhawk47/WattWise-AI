@@ -47,7 +47,7 @@ const SEVERITY_BADGES: Record<string, string> = {
 };
 
 export function TopNav({ onMenuToggle }: TopNavProps) {
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, college, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { classrooms, alerts, searchQuery, setSearchQuery, markAllAlertsRead, clearAllAlerts } = useApp();
   const navigate = useNavigate();
@@ -138,28 +138,28 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/80 px-3 sm:px-4 backdrop-blur-md gap-2">
       {/* Left section */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-1 items-center gap-2 sm:gap-3 min-w-0">
         {/* Mobile menu button */}
         <button
           onClick={onMenuToggle}
           aria-label="Toggle navigation menu"
-          className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary lg:hidden"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary lg:hidden shrink-0"
         >
           <Menu className="h-5 w-5" />
         </button>
 
         {/* Mobile logo */}
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="hidden sm:flex lg:hidden items-center gap-2 shrink-0">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
             <Zap className="h-4 w-4 text-primary-foreground" />
           </div>
           <span className="font-bold text-foreground">WattWise</span>
         </div>
 
-        {/* Search */}
-        <div ref={searchRef} className="relative hidden md:block">
+        {/* Search - 100% width on phones */}
+        <div ref={searchRef} className="relative flex-1 max-w-full md:max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
@@ -169,15 +169,15 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
               setShowSearchResults(true);
             }}
             onFocus={() => setShowSearchResults(true)}
-            placeholder="Search rooms, status, alerts..."
+            placeholder="Search rooms, alerts..."
             aria-label="Search classrooms, status or alerts"
-            className="h-9 w-64 rounded-lg border border-input bg-muted/50 pl-9 pr-8 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-200 focus:w-72"
+            className="h-10 w-full rounded-lg border border-input bg-muted/50 pl-9 pr-8 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-200"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
               aria-label="Clear search query"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -185,7 +185,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
 
           {/* Search Dropdown Results */}
           {showSearchResults && searchQuery.trim().length > 0 && (
-            <div className="absolute left-0 top-full mt-2 w-80 rounded-xl border border-border bg-card p-2 shadow-xl z-50 animate-slide-up">
+            <div className="absolute left-0 top-full mt-2 w-full sm:w-80 rounded-xl border border-border bg-card p-2 shadow-xl z-50 animate-slide-up">
               <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Classroom Results ({matchingClassrooms.length})
               </p>
@@ -195,7 +195,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
                     <button
                       key={room.id}
                       onClick={() => handleSelectRoom(room.id)}
-                      className="w-full flex items-center justify-between rounded-lg p-2 text-left hover:bg-muted transition-colors text-xs focus-visible:ring-2 focus-visible:ring-primary"
+                      className="w-full flex min-h-[44px] items-center justify-between rounded-lg p-2 text-left hover:bg-muted transition-colors text-xs focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <div>
                         <span className="font-semibold text-foreground">{room.name}</span>
@@ -225,11 +225,19 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
       </div>
 
       {/* Right section */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+        {college?.institution_name && (
+          <span
+            className="hidden xl:inline-flex max-w-[220px] truncate rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary"
+            title={`${college.institution_name}${college.campus_name ? ` — ${college.campus_name}` : ""}`}
+          >
+            {college.institution_name}
+          </span>
+        )}
         {/* Theme toggle */}
         <button
           onClick={toggleTheme}
-          className="relative rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary"
           title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
           aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
         >
@@ -241,7 +249,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
           <button
             onClick={() => setShowNotifications((prev) => !prev)}
             aria-label={`Notifications: ${unreadCount} unread`}
-            className="relative rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary"
             title="Notifications"
           >
             <Bell className="h-5 w-5" />
@@ -254,7 +262,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
 
           {/* Notifications Panel Dropdown */}
           {showNotifications && (
-            <div className="absolute right-0 top-full mt-2 w-80 rounded-2xl border border-border bg-card p-4 shadow-2xl z-50 animate-slide-up">
+            <div className="absolute right-0 top-full mt-2 w-[calc(100vw-32px)] sm:w-80 rounded-2xl border border-border bg-card p-4 shadow-2xl z-50 animate-slide-up">
               <div className="flex items-center justify-between pb-3 border-b border-border">
                 <div className="flex items-center gap-2">
                   <h4 className="text-sm font-semibold text-foreground">Notifications</h4>
@@ -268,7 +276,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
                   <button
                     onClick={markAllAlertsRead}
                     aria-label="Mark all alerts as read"
-                    className="p-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+                    className="p-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary min-h-[36px] min-w-[36px] flex items-center justify-center"
                     title="Mark all as read"
                   >
                     <Check className="h-3.5 w-3.5" />
@@ -276,7 +284,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
                   <button
                     onClick={clearAllAlerts}
                     aria-label="Clear all notifications"
-                    className="p-1 rounded-md text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors focus-visible:ring-2 focus-visible:ring-destructive"
+                    className="p-1 rounded-md text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors focus-visible:ring-2 focus-visible:ring-destructive min-h-[36px] min-w-[36px] flex items-center justify-center"
                     title="Clear all"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -298,7 +306,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
                         key={alert.id}
                         onClick={() => handleAlertClick(alert.roomId)}
                         className={cn(
-                          "w-full flex items-start gap-2.5 rounded-lg p-2.5 text-xs text-left transition-colors cursor-pointer hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary",
+                          "w-full flex items-start gap-2.5 rounded-lg p-2.5 text-xs text-left transition-colors cursor-pointer hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary min-h-[44px]",
                           alert.isRead ? "bg-card" : "bg-muted/60 font-medium"
                         )}
                       >
@@ -328,15 +336,15 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
         </div>
 
         {/* Divider */}
-        <div className="mx-1 h-6 w-px bg-border" />
+        <div className="mx-0.5 h-6 w-px bg-border" />
 
         {/* User avatar & sign out */}
-        <div className="flex items-center gap-2" title={userEmail}>
+        <div className="flex items-center gap-1 sm:gap-2" title={userEmail}>
           {imgSrc ? (
             <img
               src={imgSrc}
               alt={userName}
-              className="h-8 w-8 rounded-full border border-border object-cover"
+              className="h-8 w-8 rounded-full border border-border object-cover shrink-0"
               referrerPolicy="no-referrer"
               onError={() => {
                 // If Supabase Storage image fails, fall back to Google avatar
@@ -348,7 +356,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
               }}
             />
           ) : (
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shrink-0">
               {getInitials(userName)}
             </div>
           )}
@@ -360,7 +368,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
           <button
             onClick={handleSignOut}
             aria-label="Sign out"
-            className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors focus-visible:ring-2 focus-visible:ring-destructive"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors focus-visible:ring-2 focus-visible:ring-destructive"
             title="Sign out"
           >
             <LogOut className="h-4 w-4" />

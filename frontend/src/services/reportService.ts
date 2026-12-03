@@ -1,49 +1,102 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { DbReport } from "@/types/database";
 import type { ReportItem } from "@/types";
-import { getReportsList } from "@/services/mockData";
+
+function mapDbReportToItem(row: DbReport, institutionName?: string): ReportItem {
+  const genDate = new Date(row.generated_at).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  const campusLabel = institutionName ? `${institutionName} ` : "";
+
+  return {
+    id: row.id,
+    collegeId: row.college_id ?? undefined,
+    title: row.title,
+    description: `${campusLabel}${row.report_type} energy performance assessment, classroom load analysis, and sustainability breakdown.`,
+    generatedDate: genDate,
+    category: row.report_type,
+    fileSize: "1.8 MB",
+    downloadUrl: row.download_url,
+  };
+}
 
 export const reportService = {
   /**
-   * Fetch reports list from Supabase reports table.
-   * Fallback to generated reports list if Supabase is offline or empty.
+   * Fetch reports strictly belonging to the user's college.
    */
-  async getReports(): Promise<ReportItem[]> {
-    if (!isSupabaseConfigured) {
-      return getReportsList();
+  async getReports(collegeId?: string | null, institutionName?: string): Promise<ReportItem[]> {
+    if (!isSupabaseConfigured || !collegeId) {
+      return [];
     }
 
-    try {
-      const { data, error } = await supabase
-        .from("reports")
-        .select("*")
-        .order("generated_at", { ascending: false });
+    const { data, error } = await supabase
+      .from("reports")
+      .select("*")
+      .eq("college_id", collegeId)
+      .order("generated_at", { ascending: false });
 
-      if (error || !data || data.length === 0) {
-        if (error) console.warn("⚠️ Report fetch notice:", error.message);
-        return getReportsList();
-      }
+    if (error) {
+      console.error("❌ Failed to fetch reports:", error.message);
+      throw new Error(error.message);
+    }
 
-      return (data as DbReport[]).map((row) => {
-        const genDate = new Date(row.generated_at).toLocaleDateString("en-US", {
-          month: "long",
-          day: "numeric",
-          year: "numeric",
-        });
+    return ((data || []) as DbReport[]).map((row) => mapDbReportToItem(row, institutionName));
+  },
 
-        return {
-          id: row.id,
-          title: row.title,
-          description: `Generated ${row.report_type} energy performance assessment and analytical breakdown.`,
-          generatedDate: genDate,
-          category: row.report_type,
-          fileSize: "2.5 MB",
-          downloadUrl: row.download_url,
-        };
-      });
-    } catch (err) {
-      console.warn("⚠️ Exception fetching reports:", err);
-      return getReportsList();
+  /**
+   * Create and persist a new report record for the user's college.
+   */
+  async createReport(
+    collegeId: string,
+    userId: string,
+    reportType: "Weekly" | "Monthly" | "Carbon" | "Audit",
+    institutionName: string
+  ): Promise<ReportItem> {
+    if (!isSupabaseConfigured || !collegeId) {
+      throw new Error("Missing college context or Supabase configuration.");
+    }
+
+    const titleMap: Record<"Weekly" | "Monthly" | "Carbon" | "Audit", string> = {
+      Weekly: `${institutionName} — Weekly Energy Consumption Report`,
+      Monthly: `${institutionName} — Monthly Sustainability & Efficiency Summary`,
+      Carbon: `${institutionName} — Campus Carbon Offset & Emissions Report`,
+      Audit: `${institutionName} — Classroom Energy Audit & Anomaly Log`,
+    };
+
+    const nowIso = new Date().toISOString();
+    const { data, error } = await supabase
+      .from("reports")
+      .insert({
+        college_id: collegeId,
+        created_by: userId,
+        title: titleMap[reportType],
+        report_type: reportType,
+        generated_at: nowIso,
+        created_at: nowIso,
+      })
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message || "Failed to generate report record.");
+    }
+
+    return mapDbReportToItem(data as DbReport, institutionName);
+  },
+
+  async deleteReport(reportId: string, collegeId: string): Promise<void> {
+    if (!isSupabaseConfigured || !reportId || !collegeId) return;
+    const { error } = await supabase
+      .from("reports")
+      .delete()
+      .eq("id", reportId)
+      .eq("college_id", collegeId);
+
+    if (error) {
+      throw new Error(error.message || "Failed to delete report.");
     }
   },
 };

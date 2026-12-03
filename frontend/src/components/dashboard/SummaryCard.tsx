@@ -86,7 +86,7 @@ export function SummaryCard({ data, onClick }: SummaryCardProps) {
       <div className="relative flex items-start justify-between">
         <div className="space-y-2">
           <p className="text-sm font-medium text-muted-foreground">{data.title}</p>
-          <p className="text-3xl font-bold tracking-tight text-foreground font-mono">
+          <p className="text-2xl font-bold tracking-tight text-foreground font-mono sm:text-3xl">
             {formattedDisplayValue}
           </p>
           <div className="flex items-center gap-1.5">

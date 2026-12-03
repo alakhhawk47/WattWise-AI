@@ -284,4 +284,65 @@ export const storageService = {
       throw new Error("An unexpected error occurred during report upload.");
     }
   },
+
+  /**
+   * Upload report Blob (PDF) directly to Supabase Storage bucket 'reports' using explicit filePath.
+   */
+  async uploadReportBlob(filePath: string, blob: Blob): Promise<StorageUploadResult> {
+    if (!isSupabaseConfigured) {
+      throw new Error("Supabase is not configured. Please check your environment variables.");
+    }
+    if (!filePath) {
+      throw new Error("File path is required for uploading a report.");
+    }
+    if (!blob) {
+      throw new Error("No report blob provided for upload.");
+    }
+
+    if (blob.size > MAX_REPORT_SIZE_BYTES) {
+      throw new Error("File size exceeds 25 MB limit for report uploads.");
+    }
+
+    try {
+      const { data, error } = await supabase.storage
+        .from("reports")
+        .upload(filePath, blob, {
+          contentType: "application/pdf",
+          cacheControl: "3600",
+          upsert: true,
+        });
+
+      if (error) {
+        const msg = error.message.toLowerCase();
+        if (msg.includes("permission") || msg.includes("policy")) {
+          throw new Error("Permission denied. Insufficient rights to upload report files.");
+        }
+        if (msg.includes("bucket not found") || msg.includes("not_found")) {
+          throw new Error("Storage bucket 'reports' not found in Supabase.");
+        }
+        throw new Error(`Report upload failed: ${error.message}`);
+      }
+
+      if (!data?.path) {
+        throw new Error("Upload completed but no file path was returned.");
+      }
+
+      const verified = await this.verifyUpload("reports", data.path);
+      const publicUrl = this.getPublicUrl("reports", data.path);
+
+      return {
+        url: publicUrl,
+        path: data.path,
+        verified,
+      };
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        if (err.message.includes("Failed to fetch") || err.message.includes("NetworkError")) {
+          throw new Error("Network failure while uploading report file.");
+        }
+        throw err;
+      }
+      throw new Error("An unexpected error occurred during report upload.");
+    }
+  },
 };

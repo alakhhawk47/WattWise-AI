@@ -5,17 +5,21 @@ import { useAuth, friendlyAuthError } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/Toast";
 
 export function LoginPage() {
-  const { user, loading, signInWithGoogle } = useAuth();
+  const { user, college, onboardingCompleted, loading, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [signingIn, setSigningIn] = useState(false);
 
-  // If user is already authenticated, redirect to dashboard
+  // If user is already authenticated, route based on onboarding completion
   useEffect(() => {
     if (!loading && user) {
-      navigate("/dashboard", { replace: true });
+      if (college && onboardingCompleted) {
+        navigate("/dashboard", { replace: true });
+      } else {
+        navigate("/onboarding", { replace: true });
+      }
     }
-  }, [user, loading, navigate]);
+  }, [user, college, onboardingCompleted, loading, navigate]);
 
   const handleGoogleLogin = useCallback(async () => {
     setSigningIn(true);
@@ -39,7 +43,7 @@ export function LoginPage() {
   }, [signInWithGoogle, showToast]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-watt-green-950/30 via-background to-background px-4">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-watt-green-950/30 via-background to-background px-4">
       {/* Background elements */}
       <div className="absolute -top-40 right-0 h-96 w-96 rounded-full bg-primary/5 blur-3xl" />
       <div className="absolute -bottom-40 left-0 h-96 w-96 rounded-full bg-accent/5 blur-3xl" />
@@ -64,7 +68,7 @@ export function LoginPage() {
           <button
             onClick={handleGoogleLogin}
             disabled={loading || signingIn}
-            className="flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold text-card-foreground shadow-sm hover:bg-muted transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-[44px] w-full items-center justify-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold text-card-foreground shadow-sm hover:bg-muted transition-colors disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24">
               <path

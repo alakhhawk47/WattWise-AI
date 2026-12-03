@@ -25,7 +25,7 @@ export const ConsumptionPieChart = memo(function ConsumptionPieChart({ data }: C
         <h3 className="text-sm font-semibold text-foreground">Energy Consumption</h3>
         <p className="text-xs text-muted-foreground">Breakdown by category</p>
       </div>
-      <div className="h-[260px] w-full">
+      <div className="h-[220px] w-full min-w-0 sm:h-[260px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie

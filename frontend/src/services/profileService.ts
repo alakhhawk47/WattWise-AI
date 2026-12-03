@@ -47,11 +47,9 @@ export const profileService = {
     const userEmail = user.email || "";
 
     try {
-      // 1. Fetch existing profile
       const existing = await this.getProfile(user.id);
 
       if (!existing) {
-        // 2. Profile does not exist -> Insert new profile
         const { data, error } = await supabase
           .from("profiles")
           .insert({
@@ -59,6 +57,8 @@ export const profileService = {
             full_name: metadataName,
             email: userEmail,
             avatar_url: metadataAvatar,
+            college_id: null,
+            onboarding_completed: false,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           })
@@ -72,7 +72,6 @@ export const profileService = {
         return data as Profile;
       }
 
-      // 3. Check if OAuth metadata differs from existing profile to perform sync
       const needsSync =
         (metadataAvatar && existing.avatar_url !== metadataAvatar && !existing.avatar_url) ||
         (metadataName && existing.full_name !== metadataName && !existing.full_name) ||
@@ -133,5 +132,15 @@ export const profileService = {
     }
 
     return data as Profile;
+  },
+
+  /**
+   * Mark user's college onboarding as complete.
+   */
+  async completeOnboarding(userId: string, collegeId: string): Promise<Profile | null> {
+    return this.updateProfile(userId, {
+      college_id: collegeId,
+      onboarding_completed: true,
+    });
   },
 };

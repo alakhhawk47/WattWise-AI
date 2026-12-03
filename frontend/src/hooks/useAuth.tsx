@@ -4,12 +4,15 @@ import {
   useEffect,
   useState,
   useCallback,
+  useRef,
   type ReactNode,
 } from "react";
 import type { User, Session, AuthError } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import type { Profile, ProfileUpdate } from "@/types/database";
+import type { College, Profile, ProfileUpdate } from "@/types/database";
 import { profileService } from "@/services/profileService";
+import { collegeService } from "@/services/collegeService";
+import { telemetrySimulator } from "@/services/telemetrySimulator";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -19,11 +22,16 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   profile: Profile | null;
+  college: College | null;
+  onboardingCompleted: boolean;
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  refreshCollege: () => Promise<College | null>;
   updateProfileState: (updates: ProfileUpdate) => Promise<Profile | null>;
+  setCollegeState: (college: College | null) => void;
+  markOnboardingComplete: (collegeId: string) => Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -36,10 +44,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // Helpers
 // ---------------------------------------------------------------------------
 
-/**
- * Turn a Supabase AuthError into a human-readable message suitable for a
- * toast notification.
- */
 function friendlyAuthError(error: AuthError | Error): string {
   const msg = error.message.toLowerCase();
 
@@ -70,28 +74,73 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [college, setCollege] = useState<College | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const loadSeqRef = useRef(0);
+
   /**
-   * Sync and load profile for the given user.
+   * Sync profile and resolve user's college ownership from Supabase.
    */
-  const loadProfile = useCallback(async (currentUser: User | null) => {
+  const loadUserWorkspace = useCallback(async (currentUser: User | null) => {
+    const seq = ++loadSeqRef.current;
+
     if (!currentUser) {
       setProfile(null);
+      setCollege(null);
+      telemetrySimulator.reset();
+      if (seq === loadSeqRef.current) {
+        setLoading(false);
+      }
       return;
     }
+
+    setLoading(true);
     try {
-      const synced = await profileService.syncProfileWithOAuth(currentUser);
-      setProfile(synced);
+      const [syncedProfile, ownedCollege] = await Promise.all([
+        profileService.syncProfileWithOAuth(currentUser),
+        collegeService.getCollegeByOwner(currentUser.id).catch((err) => {
+          console.warn("⚠️ College lookup notice:", err);
+          return null;
+        }),
+      ]);
+
+      if (seq !== loadSeqRef.current) return;
+
+      let resolvedCollege = ownedCollege;
+      if (!resolvedCollege && syncedProfile?.college_id) {
+        resolvedCollege = await collegeService
+          .getCollegeById(syncedProfile.college_id)
+          .catch(() => null);
+      }
+
+      if (seq !== loadSeqRef.current) return;
+
+      // Ensure profile.college_id stays in sync if college exists
+      let finalProfile = syncedProfile;
+      if (resolvedCollege && syncedProfile && syncedProfile.college_id !== resolvedCollege.id) {
+        finalProfile = await profileService
+          .updateProfile(currentUser.id, { college_id: resolvedCollege.id })
+          .catch(() => syncedProfile);
+      }
+
+      if (seq !== loadSeqRef.current) return;
+
+      setProfile(finalProfile);
+      setCollege(resolvedCollege);
     } catch (err) {
-      console.warn("⚠️ Non-blocking profile load error:", err);
-      setProfile(null);
+      console.warn("⚠️ Non-blocking workspace load error:", err);
+      if (seq === loadSeqRef.current) {
+        setProfile(null);
+        setCollege(null);
+      }
+    } finally {
+      if (seq === loadSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
-  /**
-   * Manually refresh profile from Supabase.
-   */
   const refreshProfile = useCallback(async () => {
     if (user?.id) {
       const updated = await profileService.getProfile(user.id);
@@ -101,9 +150,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user]);
 
-  /**
-   * Update profile in Supabase and update local profile state.
-   */
+  const refreshCollege = useCallback(async (): Promise<College | null> => {
+    if (!user?.id) return null;
+    const latest = await collegeService.getCollegeByOwner(user.id);
+    setCollege(latest);
+    return latest;
+  }, [user]);
+
   const updateProfileState = useCallback(
     async (updates: ProfileUpdate): Promise<Profile | null> => {
       if (!user?.id) {
@@ -119,45 +172,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user]
   );
 
+  const setCollegeState = useCallback((nextCollege: College | null) => {
+    setCollege(nextCollege);
+  }, []);
+
+  const markOnboardingComplete = useCallback(
+    async (collegeId: string) => {
+      if (!user?.id) {
+        throw new Error("No active authenticated user session.");
+      }
+      const updated = await profileService.completeOnboarding(user.id, collegeId);
+      if (updated) {
+        setProfile(updated);
+      }
+    },
+    [user]
+  );
+
   // -----------------------------------------------------------------------
   // Session restoration & auth state listener
   // -----------------------------------------------------------------------
   useEffect(() => {
     if (!isSupabaseConfigured) {
-      // Without valid credentials we can't restore a session.
       setLoading(false);
       return;
     }
 
-    // 1. Restore existing session
+    let isMounted = true;
+
     supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+      if (!isMounted) return;
       setSession(currentSession);
       const currentUser = currentSession?.user ?? null;
       setUser(currentUser);
-      if (currentUser) {
-        loadProfile(currentUser).finally(() => setLoading(false));
-      } else {
-        setLoading(false);
-      }
+      loadUserWorkspace(currentUser);
     });
 
-    // 2. Listen for future auth state changes (sign-in, sign-out, token refresh)
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (!isMounted) return;
+      if (event === "INITIAL_SESSION") {
+        // Already handled by getSession() above to avoid duplicate fetches
+        return;
+      }
       setSession(newSession);
       const currentUser = newSession?.user ?? null;
       setUser(currentUser);
-      if (currentUser) {
-        loadProfile(currentUser).finally(() => setLoading(false));
-      } else {
-        setProfile(null);
-        setLoading(false);
+      if (event === "SIGNED_OUT") {
+        telemetrySimulator.reset();
       }
+      loadUserWorkspace(currentUser);
     });
 
-    return () => subscription.unsubscribe();
-  }, [loadProfile]);
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, [loadUserWorkspace]);
 
   // -----------------------------------------------------------------------
   // Sign in with Google OAuth
@@ -191,10 +263,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("Sign-out error:", error.message);
       throw error;
     }
+    telemetrySimulator.reset();
     setSession(null);
     setUser(null);
     setProfile(null);
+    setCollege(null);
   }, []);
+
+  const onboardingCompleted = Boolean(college && profile?.onboarding_completed);
 
   return (
     <AuthContext.Provider
@@ -202,11 +278,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         session,
         profile,
+        college,
+        onboardingCompleted,
         loading,
         signInWithGoogle,
         signOut,
         refreshProfile,
+        refreshCollege,
         updateProfileState,
+        setCollegeState,
+        markOnboardingComplete,
       }}
     >
       {children}
@@ -226,6 +307,4 @@ export function useAuth() {
   return context;
 }
 
-// Re-export the helper so LoginPage (or others) can produce user-friendly
-// error messages without duplicating the mapping.
 export { friendlyAuthError };

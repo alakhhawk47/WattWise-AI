@@ -25,7 +25,7 @@ export const EnergyLineChart = memo(function EnergyLineChart({ data }: EnergyLin
         <h3 className="text-sm font-semibold text-foreground">Daily Energy Usage</h3>
         <p className="text-xs text-muted-foreground">Actual vs Predicted (kWh)</p>
       </div>
-      <div className="h-[260px] w-full">
+      <div className="h-[220px] w-full min-w-0 sm:h-[260px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
             <defs>

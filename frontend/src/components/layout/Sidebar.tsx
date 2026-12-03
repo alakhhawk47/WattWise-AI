@@ -76,11 +76,16 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
               <NavLink
                 key={item.href}
                 to={item.href}
+                onClick={() => {
+                  if (typeof window !== "undefined" && window.innerWidth < 1024 && isOpen) {
+                    onToggle();
+                  }
+                }}
                 onMouseEnter={() => setHoveredItem(item.href)}
                 onMouseLeave={() => setHoveredItem(null)}
                 aria-label={item.title}
                 className={cn(
-                  "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
+                  "group relative flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
                   "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
                   active
                     ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
@@ -125,7 +130,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
           <button
             onClick={onToggle}
             aria-label={isOpen ? "Collapse sidebar" : "Expand sidebar"}
-            className="flex w-full items-center justify-center rounded-lg p-2 text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg p-2 text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ChevronLeft
               className={cn(
