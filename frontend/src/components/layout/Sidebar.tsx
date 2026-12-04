@@ -1,22 +1,56 @@
-import { useState, useCallback } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard,
-  BarChart3,
-  School,
-  FileText,
-  Settings,
-  ChevronLeft,
-  Zap,
-} from "lucide-react";
+import { useCallback } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { useApp } from "@/context/AppContext";
+import { getInitials } from "@/utils";
 import { cn } from "@/lib/utils";
+import { WattWiseLogo } from "@/components/ui/WattWiseLogo";
 
-const navItems = [
-  { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { title: "Analytics", href: "/analytics", icon: BarChart3 },
-  { title: "Classrooms", href: "/classrooms", icon: School },
-  { title: "Reports", href: "/reports", icon: FileText },
-  { title: "Settings", href: "/settings", icon: Settings },
+interface NavItem {
+  title: string;
+  href: string;
+  materialIcon: string;
+  showUnreadBadge?: boolean;
+}
+
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const navGroups: NavGroup[] = [
+  {
+    label: "Overview",
+    items: [{ title: "Dashboard", href: "/dashboard", materialIcon: "dashboard" }],
+  },
+  {
+    label: "Campus Management",
+    items: [
+      { title: "Institution Profile", href: "/institution", materialIcon: "account_balance" },
+      { title: "Classrooms", href: "/classrooms", materialIcon: "meeting_room" },
+    ],
+  },
+  {
+    label: "Energy Intelligence",
+    items: [
+      { title: "Analytics", href: "/analytics", materialIcon: "analytics" },
+      { title: "AI Recommendations", href: "/recommendations", materialIcon: "lightbulb" },
+      {
+        title: "Alerts",
+        href: "/alerts",
+        materialIcon: "notifications_active",
+        showUnreadBadge: true,
+      },
+    ],
+  },
+  {
+    label: "Reporting",
+    items: [{ title: "Reports", href: "/reports", materialIcon: "description" }],
+  },
+  {
+    label: "Preferences",
+    items: [{ title: "Settings", href: "/settings", materialIcon: "settings" }],
+  },
 ];
 
 interface SidebarProps {
@@ -26,118 +60,160 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   const location = useLocation();
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const { user, profile, college, signOut } = useAuth();
+  const { alerts } = useApp();
+
+  const unreadCount = alerts.filter((a) => !a.isRead).length;
+  const userName = profile?.full_name || user?.user_metadata?.full_name || user?.email || "Campus Admin";
+  const institutionLabel = college?.institution_name || "Institution Setup";
+  const avatarUrl = profile?.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
 
   const isActive = useCallback(
-    (href: string) => location.pathname === href,
+    (href: string) => {
+      if (href === "/classrooms") {
+        return location.pathname === "/classrooms" || location.pathname.startsWith("/classrooms/");
+      }
+      return location.pathname === href;
+    },
     [location.pathname]
   );
 
+  const handleNavClick = () => {
+    if (typeof window !== "undefined" && window.innerWidth < 1024 && isOpen) {
+      onToggle();
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+    } catch (error) {
+      console.error("Failed to sign out:", error);
+    } finally {
+      navigate("/", { replace: true });
+    }
+  };
+
   return (
     <>
-      {/* Mobile overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden animate-fade-in"
+          className="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-[1px] lg:hidden animate-fade-in"
           onClick={onToggle}
           aria-hidden="true"
         />
       )}
 
-      {/* Sidebar */}
       <aside
         aria-label="Main sidebar navigation"
         className={cn(
-          "fixed left-0 top-0 z-50 flex h-full flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300 lg:relative lg:z-auto",
-          isOpen ? "w-64 translate-x-0" : "w-64 -translate-x-full lg:w-[72px] lg:translate-x-0"
+          "fixed inset-y-0 left-0 z-50 w-[250px] shrink-0 bg-surface-card border-r border-border min-h-screen flex flex-col justify-between p-md transition-transform duration-surface-enter ease-surface-enter lg:static lg:translate-x-0",
+          isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        {/* Brand */}
-        <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-4">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary">
-            <Zap className="h-5 w-5 text-primary-foreground" />
+        <div className="flex flex-col gap-lg overflow-y-auto pr-0.5">
+          {/* Brand */}
+          <div className="flex items-center justify-between px-sm pt-xs">
+            <Link to="/dashboard" onClick={handleNavClick} className="min-w-0">
+              <WattWiseLogo />
+            </Link>
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-label="Close navigation"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-sm text-on-surface-muted hover:bg-pale-sky hover:text-on-surface"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                close
+              </span>
+            </button>
           </div>
-          <span
-            className={cn(
-              "text-lg font-bold text-sidebar-foreground transition-opacity duration-200",
-              !isOpen && "lg:hidden"
-            )}
-          >
-            WattWise AI
-          </span>
+
+          {/* Categorized Navigation */}
+          <nav className="flex flex-col gap-md" aria-label="Sidebar main menu">
+            {navGroups.map((group) => (
+              <div key={group.label} className="flex flex-col gap-xs">
+                <p className="px-sm font-label text-[11px] uppercase tracking-widest text-on-surface-muted/80">
+                  {group.label}
+                </p>
+                {group.items.map((item) => {
+                  const active = isActive(item.href);
+                  return (
+                    <NavLink
+                      key={item.href}
+                      to={item.href}
+                      onClick={handleNavClick}
+                      className={cn(
+                        "flex items-center justify-between px-sm py-sm min-h-[42px] rounded-sm font-label text-label-lg transition-colors duration-state-change",
+                        active
+                          ? "bg-mist-blue text-on-mist-blue font-semibold"
+                          : "text-on-surface-muted hover:bg-pale-sky/70 hover:text-on-surface"
+                      )}
+                    >
+                      <span className="flex items-center gap-sm min-w-0">
+                        <span
+                          className={cn(
+                            "material-symbols-outlined text-[18px] shrink-0",
+                            active ? "text-primary" : "text-on-surface-muted"
+                          )}
+                          aria-hidden="true"
+                        >
+                          {item.materialIcon}
+                        </span>
+                        <span className="truncate">{item.title}</span>
+                      </span>
+
+                      {item.showUnreadBadge && unreadCount > 0 && (
+                        <span className="px-2 py-0.5 rounded-full bg-danger-container text-on-danger-container font-label text-[11px] font-semibold tabular-nums shrink-0">
+                          {unreadCount < 10 ? `0${unreadCount}` : unreadCount}
+                        </span>
+                      )}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 space-y-1 p-3" aria-label="Sidebar main menu">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
-            return (
-              <NavLink
-                key={item.href}
-                to={item.href}
-                onClick={() => {
-                  if (typeof window !== "undefined" && window.innerWidth < 1024 && isOpen) {
-                    onToggle();
-                  }
-                }}
-                onMouseEnter={() => setHoveredItem(item.href)}
-                onMouseLeave={() => setHoveredItem(null)}
-                aria-label={item.title}
-                className={cn(
-                  "group relative flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
-                  "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
-                  active
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
-                )}
-              >
-                <Icon
-                  className={cn(
-                    "h-5 w-5 shrink-0 transition-all duration-200 group-hover:scale-110",
-                    active
-                      ? "text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground/80"
-                  )}
-                />
-                <span
-                  className={cn(
-                    "transition-opacity duration-200",
-                    !isOpen && "lg:hidden"
-                  )}
-                >
-                  {item.title}
-                </span>
-
-                {/* Tooltip for collapsed sidebar */}
-                {!isOpen && hoveredItem === item.href && (
-                  <div className="absolute left-full ml-2 hidden rounded-md bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-md lg:block animate-fade-in z-50">
-                    {item.title}
-                  </div>
-                )}
-
-                {/* Active indicator */}
-                {active && (
-                  <div className="absolute left-0 top-1/2 h-6 w-1 -translate-x-1.5 -translate-y-1/2 rounded-r-full bg-sidebar-accent-foreground" />
-                )}
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        {/* Collapse button - desktop only */}
-        <div className="hidden border-t border-sidebar-border p-3 lg:block">
-          <button
-            onClick={onToggle}
-            aria-label={isOpen ? "Collapse sidebar" : "Expand sidebar"}
-            className="flex min-h-[44px] w-full items-center justify-center rounded-lg p-2 text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+        {/* Footer */}
+        <div className="pt-md border-t border-border flex flex-col gap-sm mt-md shrink-0">
+          <Link
+            to="/settings"
+            onClick={handleNavClick}
+            className="bg-pale-sky/80 hover:bg-pale-sky border border-border rounded-lg p-sm flex items-center gap-sm transition-colors"
           >
-            <ChevronLeft
-              className={cn(
-                "h-5 w-5 transition-transform duration-300",
-                !isOpen && "rotate-180"
-              )}
-            />
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={userName}
+                className="w-8 h-8 rounded-full object-cover border border-border shrink-0"
+              />
+            ) : (
+              <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md inline-flex items-center justify-center shrink-0">
+                {getInitials(userName)}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="font-title text-title-md text-on-surface truncate leading-tight">
+                {userName}
+              </p>
+              <p className="font-body text-body-sm text-on-surface-muted truncate">
+                {institutionLabel}
+              </p>
+            </div>
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="flex items-center gap-sm px-sm py-xs min-h-[38px] rounded-sm font-label text-label-md text-on-surface-muted hover:text-danger hover:bg-danger-container/50 transition-colors text-left"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              logout
+            </span>
+            Sign Out
           </button>
         </div>
       </aside>

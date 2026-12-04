@@ -50,22 +50,22 @@ export function AIHealthModal({ onClose }: AIHealthModalProps) {
       aria-modal="true"
       aria-labelledby="ai-health-modal-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl animate-scale-in space-y-5">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface-card p-6 shadow-2xl animate-scale-in space-y-5">
         {/* Header */}
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-violet-100 dark:bg-violet-500/20 p-2.5">
-              <Brain className="h-5 w-5 text-violet-600 dark:text-violet-400" />
+            <div className="rounded-md bg-pale-sky border border-border p-2.5">
+              <Brain className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h3 id="ai-health-modal-title" className="text-base font-bold text-foreground">AI Health Details</h3>
-              <p className="text-xs text-muted-foreground">WattWise AI prediction engine status</p>
+              <h3 id="ai-health-modal-title" className="font-headline text-headline-sm text-on-surface">AI Health Details</h3>
+              <p className="text-body-sm text-on-surface-muted">WattWise AI prediction engine status</p>
             </div>
           </div>
           <button
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+            className="rounded-sm p-1.5 text-on-surface-muted hover:text-on-surface hover:bg-pale-sky transition-colors focus-visible:ring-2 focus-visible:ring-primary"
           >
             <X className="h-4 w-4" />
           </button>

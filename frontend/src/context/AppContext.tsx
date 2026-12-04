@@ -57,6 +57,7 @@ interface AppContextType {
   addClassroom: (input: ClassroomFormInput) => Promise<Classroom>;
   updateClassroom: (classroomId: string, input: ClassroomFormInput) => Promise<Classroom>;
   deleteClassroom: (classroomId: string) => Promise<void>;
+  markAlertRead: (alertId: string) => void;
   markAllAlertsRead: () => void;
   clearAllAlerts: () => void;
   toggleDevice: (roomId: string, device: "lightsOn" | "fansOn" | "acOn") => void;
@@ -357,6 +358,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, [settings.autoRefreshEnabled, settings.refreshInterval, collegeId, classrooms.length, stepTelemetryData]);
 
+  const markAlertRead = useCallback(
+    (alertId: string) => {
+      setAlerts((prev) => {
+        const next = prev.map((a) => (a.id === alertId ? { ...a, isRead: true } : a));
+        const unread = next.filter((a) => !a.isRead).length;
+        setSummaryCards(computeSummaryCards(classroomsRef.current, unread));
+        return next;
+      });
+      if (collegeId) {
+        alertService.markAlertResolved(alertId, collegeId);
+      }
+    },
+    [collegeId]
+  );
+
   const markAllAlertsRead = useCallback(() => {
     setAlerts((prev) => prev.map((a) => ({ ...a, isRead: true })));
     if (collegeId) {
@@ -425,6 +441,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addClassroom,
         updateClassroom,
         deleteClassroom,
+        markAlertRead,
         markAllAlertsRead,
         clearAllAlerts,
         toggleDevice,

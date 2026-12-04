@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2, Zap } from "lucide-react";
+import { WattWiseLogo } from "@/components/ui/WattWiseLogo";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -13,16 +14,13 @@ export function ProtectedRoute({
 }: ProtectedRouteProps) {
   const { user, college, onboardingCompleted, loading } = useAuth();
 
-  // Wait until session, profile, and college information have finished loading
   if (loading) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
-            <Zap className="h-6 w-6 text-primary" />
-          </div>
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          <p className="text-sm font-medium text-muted-foreground">
+      <div className="flex min-h-screen w-full items-center justify-center bg-surface px-md">
+        <div className="flex flex-col items-center gap-md rounded-lg border border-border bg-surface-card p-xl shadow-sm text-center">
+          <WattWiseLogo sizeClass="w-10 h-10" textClass="text-2xl" />
+          <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          <p className="font-body text-body-md text-on-surface-muted">
             Loading your campus workspace...
           </p>
         </div>
@@ -30,17 +28,14 @@ export function ProtectedRoute({
     );
   }
 
-  // Not authenticated -> redirect to landing page
   if (!user) {
     return <Navigate to="/" replace />;
   }
 
-  // Authenticated but college onboarding is incomplete -> redirect to onboarding wizard
   if (requireOnboarding && (!college || !onboardingCompleted)) {
     return <Navigate to="/onboarding" replace />;
   }
 
-  // Already onboarded -> prevent revisiting onboarding wizard unnecessarily
   if (!requireOnboarding && college && onboardingCompleted) {
     return <Navigate to="/dashboard" replace />;
   }

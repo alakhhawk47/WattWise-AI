@@ -140,4 +140,17 @@ export const alertService = {
       console.warn("⚠️ Could not mark alerts resolved in DB:", error.message);
     }
   },
+
+  async markAlertResolved(alertId: string, collegeId: string): Promise<void> {
+    if (!isSupabaseConfigured || !collegeId || alertId.startsWith("sim-alert-")) return;
+    const { error } = await supabase
+      .from("alerts")
+      .update({ resolved: true })
+      .eq("id", alertId)
+      .eq("college_id", collegeId);
+
+    if (error) {
+      console.warn("⚠️ Could not mark alert resolved in DB:", error.message);
+    }
+  },
 };

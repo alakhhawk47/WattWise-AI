@@ -1,41 +1,59 @@
-import { useEffect } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  Zap,
-  Activity,
-  Brain,
-  Bell,
-  TrendingDown,
-  ArrowRight,
-  Leaf,
-  ExternalLink,
-} from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { cn } from "@/lib/utils";
+import { WattWiseLogo } from "@/components/ui/WattWiseLogo";
+import heroCampusImg from "@/assets/stitch/hero_campus.jpg";
+import platformMonitorImg from "@/assets/stitch/platform_monitor.jpg";
+import platformAnalyzeImg from "@/assets/stitch/platform_analyze.jpg";
+import platformOptimizeImg from "@/assets/stitch/platform_optimize.jpg";
+import carouselLectureImg from "@/assets/stitch/carousel_lecture.jpg";
+import carouselSeminarImg from "@/assets/stitch/carousel_seminar.jpg";
+import sustainabilityLandscapeImg from "@/assets/stitch/sustainability_landscape.jpg";
 
-const features = [
+const HERO_SLIDES = [
+  { src: heroCampusImg, alt: "University campus architecture" },
+  { src: platformMonitorImg, alt: "Modern academic building" },
+  { src: platformOptimizeImg, alt: "Sustainable campus courtyard" },
+  { src: carouselLectureImg, alt: "Smart university lecture hall" },
+  { src: sustainabilityLandscapeImg, alt: "Misty evergreen valley" },
+];
+
+const CAMPUS_SPACES = [
   {
-    icon: Activity,
-    title: "Smart Monitoring",
-    description:
-      "Real-time tracking of classroom occupancy, lighting, and fan usage across your campus with simulated IoT sensor data.",
+    img: carouselLectureImg,
+    alt: "Smart Lecture Halls",
+    tag: "High Capacity",
+    title: "Smart Lecture Halls",
+    description: "Align HVAC and lighting loads with scheduled student attendance.",
   },
   {
-    icon: Brain,
-    title: "AI-Powered Detection",
-    description:
-      "Hybrid anomaly scoring using Isolation Forest and rule-based analysis to identify energy waste patterns automatically.",
+    img: platformAnalyzeImg,
+    alt: "Modern Laboratories",
+    tag: "Equipment Dense",
+    title: "Modern Laboratories",
+    description: "Spot high standby consumption across specialized workstations.",
   },
   {
-    icon: Bell,
-    title: "Instant Alerts",
-    description:
-      "Get notified when classrooms show suspicious energy behaviour with clear explanations and recommended actions.",
+    img: platformMonitorImg,
+    alt: "Campus Buildings",
+    tag: "Multi-Block",
+    title: "Campus Buildings",
+    description: "Compare energy intensity across academic blocks and floors.",
   },
   {
-    icon: TrendingDown,
-    title: "Impact Tracking",
-    description:
-      "Estimate potential energy savings, cost reductions, and CO₂ emissions avoided with transparent methodology.",
+    img: carouselSeminarImg,
+    alt: "Seminar Spaces",
+    tag: "Flexible Use",
+    title: "Seminar Spaces",
+    description: "Eliminate idle cooling when rooms sit vacant between sessions.",
+  },
+  {
+    img: platformOptimizeImg,
+    alt: "Learning Environments",
+    tag: "Sustainable",
+    title: "Learning Environments",
+    description: "Build a campus-wide culture of measurable energy stewardship.",
   },
 ];
 
@@ -43,7 +61,12 @@ export function LandingPage() {
   const { user, college, onboardingCompleted, loading } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect authenticated users based on college onboarding state
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [previewTab, setPreviewTab] = useState<"overview" | "classrooms" | "analytics">("overview");
+  const [carouselProgress, setCarouselProgress] = useState(35);
+  const carouselRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!loading && user) {
       if (college && onboardingCompleted) {
@@ -54,246 +77,702 @@ export function LandingPage() {
     }
   }, [user, college, onboardingCompleted, loading, navigate]);
 
-  return (
-    <div className="min-h-screen bg-background">
-      {/* Navigation */}
-      <nav className="border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 gap-3">
-          <div className="flex items-center gap-2.5 shrink-0 whitespace-nowrap">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary shrink-0">
-              <Zap className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-lg sm:text-xl font-bold text-foreground">
-              WattWise AI
-            </span>
-          </div>
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, []);
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+  const scrollCarousel = (dir: number) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 360, behavior: "smooth" });
+    const nextLeft = Math.max(0, el.scrollLeft + dir * 360);
+    const pct = Math.min(
+      100,
+      Math.max(25, Math.round(((nextLeft + 360) / Math.max(el.scrollWidth, 1)) * 100))
+    );
+    setCarouselProgress(pct);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased">
+      {/* Floating Pill-Shaped Header */}
+      <div className="sticky top-4 z-40 px-md md:px-lg pointer-events-none">
+        <header className="max-w-[1200px] mx-auto bg-surface-card/95 backdrop-blur-md border border-border rounded-full px-md md:px-lg h-16 flex items-center justify-between gap-md shadow-md pointer-events-auto">
+          <a href="#top" className="shrink-0">
+            <WattWiseLogo />
+          </a>
+
+          <nav className="hidden lg:flex items-center gap-lg" aria-label="Primary navigation">
+            <a
+              href="#top"
+              className="font-label text-label-md text-on-surface border-b-2 border-terracotta pb-0.5"
+            >
+              Home
+            </a>
+            <a
+              href="#platform"
+              className="font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors"
+            >
+              Platform
+            </a>
+            <a
+              href="#how-it-works"
+              className="font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors"
+            >
+              How It Works
+            </a>
+            <a
+              href="#sustainability"
+              className="font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors"
+            >
+              Sustainability
+            </a>
+            <a
+              href="#about"
+              className="font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors"
+            >
+              About
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-sm">
             <Link
               to="/login"
-              className="flex min-h-[44px] items-center justify-center rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="hidden sm:inline-flex items-center justify-center px-md py-xs min-h-10 rounded-full text-on-surface hover:bg-pale-sky font-label text-label-md transition-colors"
             >
               Sign In
             </Link>
             <Link
               to="/login"
-              className="flex min-h-[44px] items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center justify-center px-md py-xs min-h-10 rounded-full bg-primary text-on-primary hover:bg-slate-blue font-label text-label-md transition-colors"
             >
               Get Started
             </Link>
-          </div>
-        </div>
-      </nav>
-
-      {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        {/* Background gradient */}
-        <div className="absolute inset-0 bg-gradient-to-br from-watt-green-950/20 via-background to-background" />
-        <div className="absolute -top-40 right-0 h-96 w-96 rounded-full bg-primary/5 blur-3xl" />
-        <div className="absolute -bottom-40 left-0 h-96 w-96 rounded-full bg-accent/5 blur-3xl" />
-
-        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-32 lg:px-8 lg:py-40">
-          <div className="mx-auto max-w-3xl text-center">
-            {/* Badge */}
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-xs sm:text-sm font-medium text-primary max-w-full text-center">
-              <Leaf className="h-4 w-4 shrink-0" />
-              <span>Microsoft 1M1B Showcase Project</span>
-            </div>
-
-            <h1 className="text-[1.75rem] leading-[1.2] font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl break-words">
-              Smart Energy Monitoring{" "}
-              <span className="bg-gradient-to-r from-primary to-watt-lime bg-clip-text text-transparent">
-                for Classrooms
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+              aria-label="Open menu"
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-border bg-surface-card text-on-surface"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                {mobileNavOpen ? "close" : "menu"}
               </span>
-            </h1>
-
-            <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg sm:leading-8 lg:text-xl">
-              WattWise AI uses occupancy and device-usage signals to detect
-              potential electricity wastage, explain abnormal behaviour, and help
-              campus facility teams respond faster.
-            </p>
-
-            {/* CTA buttons */}
-            <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row w-full max-w-md sm:max-w-none mx-auto">
-              <Link
-                to="/login"
-                className="group flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all"
-              >
-                Get Started
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <a
-                href="https://github.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-border bg-card px-6 py-3 text-base font-semibold text-foreground hover:bg-muted transition-all"
-              >
-                <ExternalLink className="h-4 w-4" />
-                View on GitHub
-              </a>
-            </div>
+            </button>
           </div>
-        </div>
-      </section>
+        </header>
 
-      {/* Stats Section */}
-      <section className="border-y border-border bg-muted/30">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
-            {[
-              { value: "5", label: "Classrooms Monitored" },
-              { value: "0–100", label: "Risk Score Range" },
-              { value: "Real-time", label: "Monitoring Updates" },
-              { value: "AI", label: "Powered Detection" },
-            ].map((stat) => (
-              <div key={stat.label} className="text-center">
-                <p className="text-2xl font-bold text-primary sm:text-3xl">
-                  {stat.value}
+        {mobileNavOpen && (
+          <div className="lg:hidden max-w-[1200px] mx-auto mt-sm bg-surface-card border border-border rounded-lg p-md shadow-md pointer-events-auto flex flex-col gap-sm animate-slide-up">
+            <a href="#top" onClick={() => setMobileNavOpen(false)} className="py-xs font-label text-label-lg text-on-surface">
+              Home
+            </a>
+            <a href="#platform" onClick={() => setMobileNavOpen(false)} className="py-xs font-label text-label-lg text-on-surface-muted">
+              Platform
+            </a>
+            <a href="#how-it-works" onClick={() => setMobileNavOpen(false)} className="py-xs font-label text-label-lg text-on-surface-muted">
+              How It Works
+            </a>
+            <a href="#sustainability" onClick={() => setMobileNavOpen(false)} className="py-xs font-label text-label-lg text-on-surface-muted">
+              Sustainability
+            </a>
+            <a href="#about" onClick={() => setMobileNavOpen(false)} className="py-xs font-label text-label-lg text-on-surface-muted">
+              About
+            </a>
+            <Link to="/login" onClick={() => setMobileNavOpen(false)} className="py-xs font-label text-label-lg text-primary">
+              Sign In →
+            </Link>
+          </div>
+        )}
+      </div>
+
+      <main id="top" className="flex-1">
+        {/* Hero Section */}
+        <section className="max-w-[1280px] mx-auto px-md md:px-lg pt-md pb-2xl">
+          <div className="relative rounded-xl overflow-hidden border border-border shadow-md min-h-[560px] md:min-h-[640px] flex items-center">
+            <div className="absolute inset-0" aria-hidden="true">
+              {HERO_SLIDES.map((slide, idx) => (
+                <img
+                  key={slide.alt}
+                  src={slide.src}
+                  alt=""
+                  className={cn(
+                    "absolute inset-0 w-full h-full object-cover transition-opacity duration-700",
+                    idx === heroIndex ? "opacity-100" : "opacity-0"
+                  )}
+                />
+              ))}
+            </div>
+
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-primary/95 via-primary/88 to-primary/65"
+              aria-hidden="true"
+            />
+
+            <div className="relative z-10 w-full p-lg md:p-2xl grid grid-cols-1 lg:grid-cols-12 gap-xl items-end">
+              <div className="lg:col-span-7 flex flex-col gap-lg">
+                <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
+                  Smart Campus Energy Intelligence
+                </span>
+
+                <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-primary text-balance">
+                  Powering Smarter Campuses for a More Sustainable Tomorrow.
+                </h1>
+
+                <p className="font-body text-body-lg text-pale-sky max-w-prose">
+                  Understand classroom energy consumption, identify potential electricity wastage, and
+                  turn campus energy data into actionable sustainability insights with WattWise AI.
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {stat.label}
+
+                <div className="flex flex-wrap items-center gap-md">
+                  <a
+                    href="#preview"
+                    className="inline-flex items-center justify-center gap-sm px-lg py-sm min-h-12 rounded-full bg-surface-card text-primary hover:bg-pale-sky font-label text-label-lg transition-colors"
+                  >
+                    Explore WattWise AI
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      arrow_downward
+                    </span>
+                  </a>
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center justify-center gap-sm px-lg py-sm min-h-12 rounded-full border border-on-primary/40 bg-primary/40 text-on-primary hover:bg-primary/70 font-label text-label-lg transition-colors"
+                  >
+                    Get Started
+                  </Link>
+                </div>
+
+                <p className="font-body text-body-sm text-mist-blue">
+                  Simulated IoT telemetry active · ESP32 hardware integration coming soon
                 </p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* Features Section */}
-      <section className="py-20 sm:py-28">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Intelligent Energy Management
-            </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              A complete platform for monitoring, detecting, and reducing energy
-              waste in campus classrooms.
-            </p>
-          </div>
-
-          <div className="mx-auto mt-16 grid max-w-5xl gap-8 sm:grid-cols-2">
-            {features.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <div
-                  key={feature.title}
-                  className="group rounded-2xl border border-border bg-card p-8 shadow-sm hover:border-primary/30 hover:shadow-md transition-all"
-                >
-                  <div className="mb-4 inline-flex rounded-xl bg-primary/10 p-3">
-                    <Icon className="h-6 w-6 text-primary" />
+              <div className="lg:col-span-5 flex flex-col items-start lg:items-end justify-end gap-md">
+                {/* Illustrative Product Preview Card */}
+                <div className="bg-surface-card/95 border border-border rounded-lg p-lg shadow-lg w-full max-w-[400px] flex flex-col gap-md">
+                  <div className="flex items-center justify-between border-b border-border pb-sm">
+                    <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-muted">
+                      Live Preview
+                    </span>
+                    <span className="px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
+                      Demo Telemetry
+                    </span>
                   </div>
-                  <h3 className="text-lg font-semibold text-card-foreground">
-                    {feature.title}
+                  <div className="grid grid-cols-2 gap-md">
+                    <div>
+                      <p className="font-body text-body-sm text-on-surface-muted">Campus Energy</p>
+                      <p className="font-title text-title-lg text-on-surface tabular-nums">1,284 kWh</p>
+                    </div>
+                    <div>
+                      <p className="font-body text-body-sm text-on-surface-muted">Avg Occupancy</p>
+                      <p className="font-title text-title-lg text-on-surface tabular-nums">68%</p>
+                    </div>
+                    <div>
+                      <p className="font-body text-body-sm text-on-surface-muted">Saving Opportunity</p>
+                      <p className="font-title text-title-lg text-efficient tabular-nums">18% est.</p>
+                    </div>
+                    <div>
+                      <p className="font-body text-body-sm text-on-surface-muted">Classroom Status</p>
+                      <p className="font-title text-title-md text-terracotta-deep">Lab 02 Flagged</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-xs" role="group" aria-label="Hero slideshow controls">
+                  {HERO_SLIDES.map((s, idx) => (
+                    <button
+                      key={s.alt}
+                      type="button"
+                      onClick={() => setHeroIndex(idx)}
+                      aria-label={`Show slide ${idx + 1}`}
+                      className={cn(
+                        "h-2 rounded-full transition-all duration-state-change",
+                        idx === heroIndex
+                          ? "w-6 bg-surface-card"
+                          : "w-2 bg-surface-card/45 hover:bg-surface-card/75"
+                      )}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Philosophy Statement */}
+        <section className="max-w-[960px] mx-auto px-md md:px-lg py-2xl sm:py-3xl text-center flex flex-col items-center gap-md">
+          <span className="font-label text-label-sm uppercase tracking-widest text-terracotta-deep">
+            Our Philosophy
+          </span>
+          <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
+            Every Classroom Has the Potential to Be Smarter.
+          </h2>
+          <p className="font-body text-body-lg text-on-surface-muted max-w-prose">
+            Energy efficiency begins with understanding how spaces are used, when electricity is
+            consumed, and where improvements can be made.
+          </p>
+        </section>
+
+        {/* 3-Column Split Photographic Panel */}
+        <section id="platform" className="max-w-[1280px] mx-auto px-md md:px-lg pb-3xl">
+          <div className="rounded-xl overflow-hidden border border-border grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-surface-card/30">
+            <article className="relative h-[400px] md:h-[500px] group overflow-hidden">
+              <img
+                src={platformMonitorImg}
+                alt="Modern university academic building"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-primary/95 via-primary/70 to-primary/15 p-lg flex flex-col justify-end gap-sm text-on-primary">
+                <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
+                  01 · Monitor
+                </span>
+                <h3 className="font-display text-headline-md text-on-primary">
+                  Understand Your Campus.
+                </h3>
+                <p className="font-body text-body-md text-pale-sky">
+                  Explore classroom energy consumption and occupancy patterns through a unified
+                  monitoring experience.
+                </p>
+              </div>
+            </article>
+
+            <article className="relative h-[400px] md:h-[500px] group overflow-hidden">
+              <img
+                src={platformAnalyzeImg}
+                alt="Contemporary university engineering laboratory"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-primary/95 via-primary/70 to-primary/15 p-lg flex flex-col justify-end gap-sm text-on-primary">
+                <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
+                  02 · Analyze
+                </span>
+                <h3 className="font-display text-headline-md text-on-primary">
+                  See What the Numbers Reveal.
+                </h3>
+                <p className="font-body text-body-md text-pale-sky">
+                  Identify unusual consumption patterns and discover opportunities to improve
+                  operational efficiency.
+                </p>
+              </div>
+            </article>
+
+            <article className="relative h-[400px] md:h-[500px] group overflow-hidden">
+              <img
+                src={platformOptimizeImg}
+                alt="Sustainable solar-integrated campus courtyard"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-primary/95 via-primary/70 to-primary/15 p-lg flex flex-col justify-end gap-sm text-on-primary">
+                <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
+                  03 · Optimize
+                </span>
+                <h3 className="font-display text-headline-md text-on-primary">
+                  Turn Insights Into Action.
+                </h3>
+                <p className="font-body text-body-md text-pale-sky">
+                  Use intelligent recommendations to make better energy-management decisions across
+                  every block.
+                </p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        {/* Interactive Platform Preview */}
+        <section id="preview" className="bg-pale-sky border-y border-border py-2xl sm:py-3xl">
+          <div className="max-w-[1200px] mx-auto px-md md:px-lg flex flex-col gap-xl">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-md">
+              <div>
+                <span className="font-label text-label-sm uppercase tracking-widest text-terracotta-deep">
+                  Interactive Preview
+                </span>
+                <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-on-surface mt-xs">
+                  Everything Your Campus Needs. In One Clear View.
+                </h2>
+              </div>
+              <div className="inline-flex rounded-full bg-surface-card border border-border p-xs w-fit">
+                {(["overview", "classrooms", "analytics"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setPreviewTab(tab)}
+                    className={cn(
+                      "px-md py-xs rounded-full font-label text-label-md capitalize transition-colors",
+                      previewTab === tab
+                        ? "bg-primary text-on-primary"
+                        : "text-on-surface-muted hover:text-on-surface"
+                    )}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-surface-card border border-border rounded-xl p-lg md:p-xl shadow-sm">
+              {previewTab === "overview" && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg">
+                  <div className="lg:col-span-8 flex flex-col gap-md">
+                    <div className="flex items-center justify-between flex-wrap gap-sm">
+                      <div>
+                        <h3 className="font-title text-title-lg text-on-surface">
+                          Campus Energy Overview
+                        </h3>
+                        <p className="font-body text-body-sm text-on-surface-muted">
+                          Illustrative Preview · Simulated Telemetry
+                        </p>
+                      </div>
+                      <span className="px-sm py-xs rounded-full bg-efficient-container text-on-efficient-container font-label text-label-sm">
+                        18% Est. Opportunity
+                      </span>
+                    </div>
+                    <svg
+                      viewBox="0 0 600 180"
+                      className="w-full h-44"
+                      role="img"
+                      aria-label="Interactive campus energy preview chart"
+                    >
+                      <line x1="20" y1="150" x2="580" y2="150" stroke="#E8E3DA" />
+                      <path
+                        d="M 30 118 L 120 96 L 210 104 L 300 58 L 390 76 L 480 62 L 565 72 L 565 150 L 30 150 Z"
+                        fill="#DCE9EF"
+                        opacity="0.65"
+                      />
+                      <path
+                        d="M 30 118 L 120 96 L 210 104 L 300 58 L 390 76 L 480 62 L 565 72"
+                        fill="none"
+                        stroke="#263B4A"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                      <circle cx="300" cy="58" r="5" fill="#B77B69" stroke="#FFFFFF" strokeWidth="2" />
+                    </svg>
+                  </div>
+                  <div className="lg:col-span-4 flex flex-col gap-sm bg-surface rounded-lg p-md border border-border">
+                    <p className="font-label text-label-md text-on-surface">Active Alerts & Insights</p>
+                    <div className="p-sm rounded bg-surface-card border border-border">
+                      <p className="font-title text-title-md text-on-surface">Lab 02 · High Consumption</p>
+                      <p className="font-body text-body-sm text-on-surface-muted">20% occupancy · 18.6 kWh</p>
+                    </div>
+                    <div className="p-sm rounded bg-surface-card border border-border">
+                      <p className="font-title text-title-md text-on-surface">Room 204 · Idle Load</p>
+                      <p className="font-body text-body-sm text-on-surface-muted">0% occupancy · 6.2 kWh</p>
+                    </div>
+                    <Link
+                      to="/login"
+                      className="mt-auto font-label text-label-md text-primary hover:underline"
+                    >
+                      Sign in for your campus →
+                    </Link>
+                  </div>
+                </div>
+              )}
+
+              {previewTab === "classrooms" && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-md">
+                  <div className="p-md rounded-lg bg-surface border border-border">
+                    <p className="font-title text-title-md text-on-surface">Room 101 · Main Building</p>
+                    <p className="font-body text-body-sm text-on-surface-muted mt-xs tabular-nums">
+                      75% occupancy · 12.4 kWh
+                    </p>
+                    <span className="inline-block mt-sm px-sm py-xs rounded-full bg-efficient-container text-on-efficient-container font-label text-label-sm">
+                      Efficient
+                    </span>
+                  </div>
+                  <div className="p-md rounded-lg bg-surface border border-border">
+                    <p className="font-title text-title-md text-on-surface">Lab 02 · Science Block</p>
+                    <p className="font-body text-body-sm text-on-surface-muted mt-xs tabular-nums">
+                      20% occupancy · 18.6 kWh
+                    </p>
+                    <span className="inline-block mt-sm px-sm py-xs rounded-full bg-danger-container text-on-danger-container font-label text-label-sm">
+                      High Consumption
+                    </span>
+                  </div>
+                  <div className="p-md rounded-lg bg-surface border border-border">
+                    <p className="font-title text-title-md text-on-surface">Room 204 · Main Building</p>
+                    <p className="font-body text-body-sm text-on-surface-muted mt-xs tabular-nums">
+                      0% occupancy · 6.2 kWh
+                    </p>
+                    <span className="inline-block mt-sm px-sm py-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+                      Potential Wastage
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {previewTab === "analytics" && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-md">
+                  <div className="p-md rounded-lg bg-surface border border-border">
+                    <p className="font-body text-body-sm text-on-surface-muted">HVAC / Cooling Share</p>
+                    <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">54%</p>
+                  </div>
+                  <div className="p-md rounded-lg bg-surface border border-border">
+                    <p className="font-body text-body-sm text-on-surface-muted">Lighting & Fans</p>
+                    <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">27%</p>
+                  </div>
+                  <div className="p-md rounded-lg bg-surface border border-border">
+                    <p className="font-body text-body-sm text-on-surface-muted">Estimated CO₂ Impact</p>
+                    <p className="font-display text-headline-md text-efficient tabular-nums mt-xs">
+                      0.92 tonnes
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* How It Works */}
+        <section id="how-it-works" className="max-w-[1280px] mx-auto px-md md:px-lg py-2xl sm:py-3xl">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-xl border-t border-border pt-xl">
+            <div className="flex flex-col gap-sm">
+              <span className="font-display text-headline-lg text-terracotta-deep tabular-nums">01</span>
+              <h3 className="font-title text-title-lg text-on-surface">Configure</h3>
+              <p className="font-body text-body-md text-on-surface-muted">
+                Add your institution and configure your classrooms, buildings, and electrical
+                fixtures in minutes.
+              </p>
+            </div>
+            <div className="flex flex-col gap-sm">
+              <span className="font-display text-headline-lg text-terracotta-deep tabular-nums">02</span>
+              <h3 className="font-title text-title-lg text-on-surface">Monitor</h3>
+              <p className="font-body text-body-md text-on-surface-muted">
+                Understand energy consumption and occupancy through simulated classroom-level
+                telemetry synced to your profile.
+              </p>
+            </div>
+            <div className="flex flex-col gap-sm">
+              <span className="font-display text-headline-lg text-terracotta-deep tabular-nums">03</span>
+              <h3 className="font-title text-title-lg text-on-surface">Improve</h3>
+              <p className="font-body text-body-md text-on-surface-muted">
+                Use insights, alerts, and PDF sustainability reports to identify energy-saving
+                opportunities.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Campus Environments Carousel */}
+        <section className="max-w-[1280px] mx-auto px-md md:px-lg pb-3xl flex flex-col gap-lg">
+          <div className="flex items-end justify-between gap-md">
+            <div>
+              <span className="font-label text-label-sm uppercase tracking-widest text-terracotta-deep">
+                Campus Environments
+              </span>
+              <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-on-surface mt-xs">
+                Built for Every Learning Space
+              </h2>
+            </div>
+            <div className="flex items-center gap-sm shrink-0">
+              <button
+                type="button"
+                onClick={() => scrollCarousel(-1)}
+                aria-label="Previous space"
+                className="w-10 h-10 rounded-full border border-border bg-surface-card text-on-surface hover:bg-pale-sky inline-flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  arrow_back
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollCarousel(1)}
+                aria-label="Next space"
+                className="w-10 h-10 rounded-full border border-border bg-surface-card text-on-surface hover:bg-pale-sky inline-flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={carouselRef}
+            className="flex gap-lg overflow-x-auto scroll-smooth pb-md snap-x snap-mandatory"
+          >
+            {CAMPUS_SPACES.map((space) => (
+              <article
+                key={space.title}
+                className="min-w-[280px] md:min-w-[350px] snap-start bg-surface-card border border-border rounded-xl overflow-hidden shrink-0"
+              >
+                <img src={space.img} alt={space.alt} className="w-full h-56 object-cover" />
+                <div className="p-lg">
+                  <span className="font-label text-label-sm uppercase tracking-wider text-terracotta-deep">
+                    {space.tag}
+                  </span>
+                  <h3 className="font-display text-headline-sm text-on-surface mt-xs">
+                    {space.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {feature.description}
+                  <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+                    {space.description}
                   </p>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="border-t border-border bg-muted/20 py-20 sm:py-28">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              How It Works
-            </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              From sensor data to actionable insights in real time.
-            </p>
-          </div>
-
-          <div className="mx-auto mt-16 grid max-w-4xl gap-8 md:grid-cols-3">
-            {[
-              {
-                step: "01",
-                title: "Data Collection",
-                description:
-                  "Simulated IoT sensors generate occupancy, device state, and temperature data for five classrooms.",
-              },
-              {
-                step: "02",
-                title: "AI Analysis",
-                description:
-                  "Hybrid anomaly scoring evaluates energy behaviour, calculates risk scores, and identifies waste patterns.",
-              },
-              {
-                step: "03",
-                title: "Alert & Action",
-                description:
-                  "Staff receive alerts with plain-language explanations and can acknowledge or resolve events.",
-              },
-            ].map((item) => (
-              <div key={item.step} className="text-center">
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-xl font-bold text-primary">
-                  {item.step}
-                </div>
-                <h3 className="text-lg font-semibold text-foreground">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {item.description}
-                </p>
-              </div>
+              </article>
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* CTA Section */}
-      <section className="py-20 sm:py-28">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-watt-forest to-watt-green-900 px-5 py-12 text-center shadow-2xl sm:px-16 sm:py-16">
-            <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-watt-lime/10 blur-3xl" />
-            <div className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-
-            <div className="relative">
-              <h2 className="text-3xl font-bold text-white sm:text-4xl">
-                Ready to Save Energy?
-              </h2>
-              <p className="mx-auto mt-4 max-w-xl text-lg text-white/70">
-                Start monitoring your campus classrooms and discover potential
-                energy savings with AI-powered insights.
-              </p>
-              <Link
-                to="/login"
-                className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-semibold text-watt-forest shadow-lg hover:bg-white/90 transition-colors"
-              >
-                Get Started Now
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
+          <div className="w-full h-0.5 bg-border rounded-full overflow-hidden">
+            <div
+              className="h-full bg-primary transition-all duration-state-change"
+              style={{ width: `${carouselProgress}%` }}
+            />
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Footer */}
-      <footer className="border-t border-border bg-muted/30">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center justify-between gap-4 text-center md:flex-row md:text-left">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                <Zap className="h-4 w-4 text-primary-foreground" />
+        {/* Sustainability Backdrop Section */}
+        <section id="sustainability" className="relative py-3xl overflow-hidden">
+          <img
+            src={sustainabilityLandscapeImg}
+            alt="Misty mountain valley and evergreen forest"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-primary/82" />
+          <div className="relative z-10 max-w-[1200px] mx-auto px-md md:px-lg flex flex-col gap-xl text-on-primary">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-md">
+              <div className="max-w-2xl">
+                <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
+                  Sustainability Impact
+                </span>
+                <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-on-primary mt-xs">
+                  Better Energy Decisions. A More Sustainable Future.
+                </h2>
               </div>
-              <span className="text-lg font-bold text-foreground">
-                WattWise AI
+              <span className="px-md py-xs rounded-full bg-surface-card text-on-surface font-label text-label-md w-fit">
+                Illustrative demo metrics
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground md:justify-start">
-              <span>Microsoft 1M1B Showcase</span>
-              <span className="hidden sm:inline">•</span>
-              <span>JSS Academy of Technical Education, Noida</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg">
+              <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
+                <p className="font-label text-label-md text-on-surface-muted">Electricity Consumption</p>
+                <p className="font-display text-headline-lg text-on-surface tabular-nums mt-xs">
+                  1,284 kWh
+                </p>
+                <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+                  Simulated monthly baseline
+                </p>
+              </div>
+              <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
+                <p className="font-body text-body-sm text-on-surface-muted">Saving Opportunity</p>
+                <p className="font-display text-headline-lg text-efficient tabular-nums mt-xs">18%</p>
+                <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+                  Illustrative efficiency potential
+                </p>
+              </div>
+              <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
+                <p className="font-body text-body-sm text-on-surface-muted">Estimated Carbon Impact</p>
+                <p className="font-display text-headline-lg text-efficient tabular-nums mt-xs">0.92 t</p>
+                <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+                  Illustrative CO₂ estimate
+                </p>
+              </div>
+              <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
+                <p className="font-body text-body-sm text-on-surface-muted">Campus Efficiency</p>
+                <p className="font-display text-headline-lg text-on-surface tabular-nums mt-xs">68%</p>
+                <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+                  Classroom occupancy alignment
+                </p>
+              </div>
             </div>
+          </div>
+        </section>
 
-            <p className="text-sm text-muted-foreground">
-              © {new Date().getFullYear()} WattWise AI. All rights reserved.
-            </p>
+        {/* Mission Statement */}
+        <section
+          id="about"
+          className="max-w-[960px] mx-auto px-md md:px-lg py-2xl sm:py-3xl text-center flex flex-col items-center gap-md"
+        >
+          <span className="font-label text-label-sm uppercase tracking-widest text-terracotta-deep">
+            Our Approach
+          </span>
+          <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
+            Designed to Make Energy Intelligence More Accessible.
+          </h2>
+          <p className="font-body text-body-lg text-on-surface-muted max-w-prose">
+            WattWise AI brings campus information, classroom-level monitoring, and actionable energy
+            insights together in one intuitive experience—prepared for seamless future ESP32
+            hardware integration.
+          </p>
+        </section>
+
+        {/* Final Cinematic CTA */}
+        <section className="max-w-[1280px] mx-auto px-md md:px-lg pb-2xl">
+          <div className="relative rounded-xl overflow-hidden border border-border h-[340px] md:h-[400px] flex items-center justify-center text-center p-xl">
+            <img
+              src={heroCampusImg}
+              alt="Sustainable campus architecture"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-primary/75" />
+            <div className="relative z-10 flex flex-col items-center gap-lg max-w-2xl">
+              <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-on-primary text-balance">
+                Let&apos;s Build Smarter, More Sustainable Campuses.
+              </h2>
+              <Link
+                to="/login"
+                className="px-xl py-md min-h-12 rounded-full bg-surface-card text-on-surface hover:bg-pale-sky font-label text-label-lg inline-flex items-center gap-sm transition-colors"
+              >
+                Get Started with WattWise AI
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Deep Slate Editorial Footer */}
+      <footer className="bg-primary text-on-primary pt-2xl pb-xl overflow-hidden relative">
+        <div className="max-w-[1280px] mx-auto px-md md:px-lg flex flex-col gap-xl relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-xl border-b border-surface-card/15 pb-xl">
+            <div className="md:col-span-5 flex flex-col gap-sm">
+              <WattWiseLogo inverted />
+              <p className="font-body text-body-md text-mist-blue max-w-sm mt-xs">
+                Smarter Campuses. Lower Energy Waste. Intelligent energy monitoring and
+                sustainability analytics for educational institutions.
+              </p>
+            </div>
+            <div className="md:col-span-2 flex flex-col gap-xs font-body text-body-sm text-mist-blue">
+              <p className="font-label text-label-sm uppercase tracking-wider text-mist-blue mb-xs">
+                Navigation
+              </p>
+              <a href="#top" className="hover:text-on-primary">Home</a>
+              <a href="#platform" className="hover:text-on-primary">Platform</a>
+              <a href="#how-it-works" className="hover:text-on-primary">How It Works</a>
+              <a href="#sustainability" className="hover:text-on-primary">Sustainability</a>
+            </div>
+            <div className="md:col-span-2 flex flex-col gap-xs font-body text-body-sm text-mist-blue">
+              <p className="font-label text-label-sm uppercase tracking-wider text-mist-blue mb-xs">
+                Platform
+              </p>
+              <Link to="/login" className="hover:text-on-primary">Dashboard</Link>
+              <Link to="/login" className="hover:text-on-primary">Classrooms</Link>
+              <Link to="/login" className="hover:text-on-primary">Analytics</Link>
+              <Link to="/login" className="hover:text-on-primary">Reports</Link>
+            </div>
+            <div className="md:col-span-3 flex flex-col gap-xs font-body text-body-sm text-mist-blue">
+              <p className="font-label text-label-sm uppercase tracking-wider text-mist-blue mb-xs">
+                Platform Status
+              </p>
+              <span>Simulated IoT Sensor Stream</span>
+              <span>Supabase Multi-User RLS</span>
+              <span>ESP32 Hardware Roadmap</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm font-body text-body-sm text-mist-blue">
+            <span>© {new Date().getFullYear()} WattWise AI. All rights reserved.</span>
+            <span>Simulated IoT Environment · Built for React, TypeScript & Supabase</span>
           </div>
         </div>
       </footer>

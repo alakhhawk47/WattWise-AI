@@ -11,3 +11,6 @@
 Thumbs.db
 .vscode/
 .idea/
+
+# Local Stitch export reference snapshots (~180 MB; bundled assets live in frontend/src/assets/stitch)
+frontend/design-reference/

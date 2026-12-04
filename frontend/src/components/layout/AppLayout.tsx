@@ -2,15 +2,9 @@ import { useState, useCallback } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { TopNav } from "./TopNav";
-import { cn } from "@/lib/utils";
 
 export function AppLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(() => {
-    if (typeof window !== "undefined") {
-      return window.innerWidth >= 1024;
-    }
-    return true;
-  });
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
 
   const toggleSidebar = useCallback(() => {
@@ -18,17 +12,13 @@ export function AppLayout() {
   }, []);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="min-h-screen flex bg-surface text-on-surface">
       <Sidebar isOpen={sidebarOpen} onToggle={toggleSidebar} />
 
-      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
+      <div className="flex-1 min-w-0 flex flex-col">
         <TopNav onMenuToggle={toggleSidebar} />
 
-        <main
-          className={cn(
-            "flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 transition-all duration-300 min-w-0"
-          )}
-        >
+        <main className="flex-1 p-md md:p-lg lg:p-xl max-w-[1360px] w-full mx-auto min-w-0">
           <div key={location.pathname} className="animate-fade-in min-w-0">
             <Outlet />
           </div>

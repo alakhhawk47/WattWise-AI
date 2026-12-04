@@ -1,23 +1,6 @@
-// TopNav component with global search, notifications dropdown, theme toggle, and fixed sign out
-
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  Search,
-  Bell,
-  Moon,
-  Sun,
-  Menu,
-  LogOut,
-  Zap,
-  Check,
-  Trash2,
-  AlertTriangle,
-  AlertCircle,
-  Info,
-  X,
-  Clock,
-} from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Check, Trash2, AlertTriangle, AlertCircle, Info, X, Clock, Moon, Sun, LogOut } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
 import { useApp } from "@/context/AppContext";
@@ -32,7 +15,6 @@ function getRelativeTime(date: Date): string {
   const now = Date.now();
   const diff = now - date.getTime();
   const minutes = Math.floor(diff / 60000);
-
   if (minutes < 1) return "Just now";
   if (minutes < 60) return `${minutes} min ago`;
   const hours = Math.floor(minutes / 60);
@@ -40,10 +22,23 @@ function getRelativeTime(date: Date): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
+function getRoutePageTitle(pathname: string): string {
+  if (pathname === "/dashboard") return "Dashboard";
+  if (pathname === "/institution") return "Institution Profile";
+  if (pathname === "/classrooms") return "Classroom Management";
+  if (pathname.startsWith("/classrooms/")) return "Classroom Detail";
+  if (pathname === "/analytics") return "Energy Analytics";
+  if (pathname === "/recommendations") return "AI Recommendations";
+  if (pathname === "/alerts") return "Energy Alerts";
+  if (pathname === "/reports") return "Reports & Sustainability";
+  if (pathname === "/settings") return "Settings";
+  return "WattWise AI";
+}
+
 const SEVERITY_BADGES: Record<string, string> = {
-  critical: "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400",
-  warning: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400",
-  info: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400",
+  critical: "bg-danger-container text-on-danger-container",
+  warning: "bg-warning-container text-on-warning-container",
+  info: "bg-info-container text-on-info-container",
 };
 
 export function TopNav({ onMenuToggle }: TopNavProps) {
@@ -51,6 +46,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
   const { theme, toggleTheme } = useTheme();
   const { classrooms, alerts, searchQuery, setSearchQuery, markAllAlertsRead, clearAllAlerts } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSearchResults, setShowSearchResults] = useState(false);
@@ -58,16 +54,16 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
   const searchRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = alerts.filter((a) => !a.isRead).length;
+  const pageTitle = getRoutePageTitle(location.pathname);
 
   const googleAvatar = user?.user_metadata?.avatar_url || user?.user_metadata?.picture || undefined;
-  const storageAvatar = profile?.avatar_url;
-  const [imgSrc, setImgSrc] = useState<string | undefined>(storageAvatar || googleAvatar);
+  const [imgSrc, setImgSrc] = useState<string | undefined>(profile?.avatar_url || googleAvatar);
 
   useEffect(() => {
     setImgSrc(profile?.avatar_url || googleAvatar);
   }, [profile?.avatar_url, googleAvatar]);
 
-  const userName = profile?.full_name || user?.user_metadata?.full_name || user?.email || "User";
+  const userName = profile?.full_name || user?.user_metadata?.full_name || user?.email || "Campus Admin";
   const userEmail = profile?.email || user?.email || "";
 
   const handleSignOut = useCallback(async () => {
@@ -80,7 +76,6 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
     }
   }, [signOut, navigate]);
 
-  // Click outside listener for dropdowns
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
@@ -94,24 +89,21 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Filtered search results — supports room number, status, "alert" keyword
   const matchingClassrooms = searchQuery.trim()
     ? classrooms.filter((c) => {
         const q = searchQuery.toLowerCase();
         const matchesBasic =
           c.name.toLowerCase().includes(q) ||
+          c.building.toLowerCase().includes(q) ||
           c.id.toLowerCase().includes(q) ||
           c.status.toLowerCase().includes(q);
         const matchesAlert =
-          q === "alert" || q === "alerts"
-            ? alerts.some((a) => a.roomId === c.id)
-            : false;
+          q === "alert" || q === "alerts" ? alerts.some((a) => a.roomId === c.id) : false;
         const matchesHigh = q.includes("high") && c.status === "high-usage";
         return matchesBasic || matchesAlert || matchesHigh;
       })
     : [];
 
-  // Auto-navigate when exactly one room matches a 3-digit room number
   useEffect(() => {
     if (!searchQuery.trim() || !showSearchResults) return;
     const q = searchQuery.trim().toLowerCase();
@@ -138,75 +130,96 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/80 px-3 sm:px-4 backdrop-blur-md gap-2">
-      {/* Left section */}
-      <div className="flex flex-1 items-center gap-2 sm:gap-3 min-w-0">
-        {/* Mobile menu button */}
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface-card px-md md:px-lg gap-md">
+      {/* Left section: mobile drawer trigger + page title + institution pill */}
+      <div className="flex items-center gap-sm min-w-0">
         <button
+          type="button"
           onClick={onMenuToggle}
-          aria-label="Toggle navigation menu"
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary lg:hidden shrink-0"
+          aria-label="Open navigation"
+          className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-[10px] border border-border bg-surface-card text-on-surface hover:bg-pale-sky shrink-0"
         >
-          <Menu className="h-5 w-5" />
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            menu
+          </span>
         </button>
 
-        {/* Mobile logo */}
-        <div className="hidden sm:flex lg:hidden items-center gap-2 shrink-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-            <Zap className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span className="font-bold text-foreground">WattWise</span>
-        </div>
+        <span className="font-title text-title-md text-on-surface truncate">
+          {pageTitle}
+        </span>
 
-        {/* Search - 100% width on phones */}
-        <div ref={searchRef} className="relative flex-1 max-w-full md:max-w-xs">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        {college?.institution_name && (
+          <Link
+            to="/institution"
+            title={`${college.institution_name}${college.campus_name ? ` — ${college.campus_name}` : ""}`}
+            className="hidden sm:inline-flex items-center gap-xs max-w-[260px] truncate px-sm py-xs rounded-full bg-pale-sky border border-border font-label text-label-md text-on-surface-muted hover:text-primary hover:border-primary/30 transition-colors"
+          >
+            <span className="truncate">{college.institution_name}</span>
+          </Link>
+        )}
+      </div>
+
+      {/* Right section: search, theme toggle, notifications dropdown, user pill */}
+      <div className="flex items-center gap-sm shrink-0">
+        {/* Global Classroom Search */}
+        <div ref={searchRef} className="hidden md:flex items-center relative w-60 lg:w-64">
+          <span
+            className="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 pointer-events-none"
+            aria-hidden="true"
+          >
+            search
+          </span>
           <input
-            type="text"
+            type="search"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
               setShowSearchResults(true);
             }}
             onFocus={() => setShowSearchResults(true)}
-            placeholder="Search rooms, alerts..."
+            placeholder="Search classrooms..."
             aria-label="Search classrooms, status or alerts"
-            className="h-10 w-full rounded-lg border border-input bg-muted/50 pl-9 pr-8 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-200"
+            className="w-full pl-9 pr-8 py-xs min-h-[40px] rounded-[10px] bg-surface border border-border text-body-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery("")}
               aria-label="Clear search query"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-muted hover:text-on-surface p-0.5"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
 
-          {/* Search Dropdown Results */}
           {showSearchResults && searchQuery.trim().length > 0 && (
-            <div className="absolute left-0 top-full mt-2 w-full sm:w-80 rounded-xl border border-border bg-card p-2 shadow-xl z-50 animate-slide-up">
-              <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="absolute right-0 top-full mt-2 w-80 rounded-lg border border-border bg-surface-card p-sm shadow-xl z-50 animate-slide-up">
+              <p className="px-2 py-1 font-label text-[11px] uppercase tracking-wider text-on-surface-muted">
                 Classroom Results ({matchingClassrooms.length})
               </p>
               {matchingClassrooms.length > 0 ? (
-                <div className="max-h-60 overflow-y-auto space-y-1">
+                <div className="max-h-60 overflow-y-auto space-y-1 mt-1">
                   {matchingClassrooms.map((room) => (
                     <button
+                      type="button"
                       key={room.id}
                       onClick={() => handleSelectRoom(room.id)}
-                      className="w-full flex min-h-[44px] items-center justify-between rounded-lg p-2 text-left hover:bg-muted transition-colors text-xs focus-visible:ring-2 focus-visible:ring-primary"
+                      className="w-full flex items-center justify-between rounded-sm px-2.5 py-2 text-body-sm hover:bg-pale-sky transition-colors text-left"
                     >
-                      <div>
-                        <span className="font-semibold text-foreground">{room.name}</span>
-                        <span className="ml-2 text-muted-foreground font-mono">{room.currentPower} kW</span>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-on-surface truncate">{room.name}</p>
+                        <p className="text-[11px] text-on-surface-muted truncate">
+                          {room.building} • Floor {room.floor}
+                        </p>
                       </div>
                       <span
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase font-mono",
-                          room.status === "high-usage" && "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400",
-                          room.status === "warning" && "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400",
-                          room.status === "normal" && "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400"
+                          "px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize shrink-0",
+                          room.status === "high-usage"
+                            ? "bg-danger-container text-on-danger-container"
+                            : room.status === "warning"
+                              ? "bg-warning-container text-on-warning-container"
+                              : "bg-efficient-container text-on-efficient-container"
                         )}
                       >
                         {room.status}
@@ -215,76 +228,68 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
                   ))}
                 </div>
               ) : (
-                <p className="px-2 py-3 text-xs text-muted-foreground text-center">
+                <p className="px-2 py-3 text-body-sm text-on-surface-muted text-center">
                   No matching classrooms found
                 </p>
               )}
             </div>
           )}
         </div>
-      </div>
 
-      {/* Right section */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-        {college?.institution_name && (
-          <span
-            className="hidden xl:inline-flex max-w-[220px] truncate rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary"
-            title={`${college.institution_name}${college.campus_name ? ` — ${college.campus_name}` : ""}`}
-          >
-            {college.institution_name}
-          </span>
-        )}
         {/* Theme toggle */}
         <button
+          type="button"
           onClick={toggleTheme}
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-border bg-surface-card text-on-surface-muted hover:text-on-surface hover:bg-pale-sky transition-colors"
           title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
           aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
         >
-          {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+          {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
         </button>
 
-        {/* Notification button & dropdown */}
+        {/* Notifications button & dropdown */}
         <div ref={notifRef} className="relative">
           <button
+            type="button"
             onClick={() => setShowNotifications((prev) => !prev)}
             aria-label={`Notifications: ${unreadCount} unread`}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+            className="relative inline-flex items-center justify-center w-10 h-10 rounded-full border border-border bg-surface-card text-on-surface hover:bg-pale-sky transition-colors"
             title="Notifications"
           >
-            <Bell className="h-5 w-5" />
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              notifications
+            </span>
             {unreadCount > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground animate-pulse-live">
-                {unreadCount}
-              </span>
+              <span className="w-2.5 h-2.5 rounded-full bg-danger border-2 border-surface-card absolute top-1.5 right-1.5 animate-pulse-live" />
             )}
           </button>
 
-          {/* Notifications Panel Dropdown */}
           {showNotifications && (
-            <div className="absolute right-0 top-full mt-2 w-[calc(100vw-32px)] sm:w-80 rounded-2xl border border-border bg-card p-4 shadow-2xl z-50 animate-slide-up">
-              <div className="flex items-center justify-between pb-3 border-b border-border">
+            <div className="absolute right-0 top-full mt-2 w-[calc(100vw-32px)] sm:w-80 rounded-lg border border-border bg-surface-card p-md shadow-xl z-50 animate-slide-up">
+              <div className="flex items-center justify-between pb-sm border-b border-border">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-semibold text-foreground">Notifications</h4>
+                  <h4 className="font-title text-title-md text-on-surface">Notifications</h4>
                   {unreadCount > 0 && (
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary font-mono">
+                    <span className="rounded-full bg-danger-container px-2 py-0.5 font-label text-[11px] font-semibold text-on-danger-container font-mono tabular-nums">
                       {unreadCount} new
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-1">
                   <button
+                    type="button"
                     onClick={markAllAlertsRead}
                     aria-label="Mark all alerts as read"
-                    className="p-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary min-h-[36px] min-w-[36px] flex items-center justify-center"
+                    className="p-1.5 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-pale-sky transition-colors"
                     title="Mark all as read"
                   >
                     <Check className="h-3.5 w-3.5" />
                   </button>
                   <button
+                    type="button"
                     onClick={clearAllAlerts}
                     aria-label="Clear all notifications"
-                    className="p-1 rounded-md text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors focus-visible:ring-2 focus-visible:ring-destructive min-h-[36px] min-w-[36px] flex items-center justify-center"
+                    className="p-1.5 rounded-sm text-on-surface-muted hover:text-danger hover:bg-danger-container/60 transition-colors"
                     title="Clear all"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -292,84 +297,101 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
                 </div>
               </div>
 
-              {/* Alerts List */}
-              <div className="max-h-72 overflow-y-auto space-y-2 py-3">
+              <div className="max-h-72 overflow-y-auto space-y-2 py-sm">
                 {alerts.length > 0 ? (
-                  alerts.map((alert) => {
+                  alerts.slice(0, 6).map((alert) => {
                     const icons = {
-                      critical: <AlertTriangle className="h-3.5 w-3.5 text-red-500 shrink-0 mt-0.5" />,
-                      warning: <AlertCircle className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />,
-                      info: <Info className="h-3.5 w-3.5 text-blue-500 shrink-0 mt-0.5" />,
+                      critical: <AlertTriangle className="h-3.5 w-3.5 text-danger shrink-0 mt-0.5" />,
+                      warning: <AlertCircle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />,
+                      info: <Info className="h-3.5 w-3.5 text-slate-blue shrink-0 mt-0.5" />,
                     };
                     return (
                       <button
+                        type="button"
                         key={alert.id}
                         onClick={() => handleAlertClick(alert.roomId)}
                         className={cn(
-                          "w-full flex items-start gap-2.5 rounded-lg p-2.5 text-xs text-left transition-colors cursor-pointer hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary min-h-[44px]",
-                          alert.isRead ? "bg-card" : "bg-muted/60 font-medium"
+                          "w-full flex items-start gap-2.5 rounded-sm p-2.5 text-left transition-colors hover:bg-pale-sky/60",
+                          alert.isRead ? "bg-surface-card" : "bg-pale-sky/40 font-medium"
                         )}
                       >
                         {icons[alert.severity]}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="font-semibold text-foreground">{alert.roomName}</p>
-                            <span className={cn("shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase font-mono", SEVERITY_BADGES[alert.severity])}>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="font-semibold text-body-sm text-on-surface truncate">
+                              {alert.roomName}
+                            </span>
+                            <span
+                              className={cn(
+                                "rounded-full px-1.5 py-0.5 text-[10px] font-semibold capitalize shrink-0",
+                                SEVERITY_BADGES[alert.severity] || SEVERITY_BADGES.info
+                              )}
+                            >
                               {alert.severity}
                             </span>
                           </div>
-                          <p className="text-muted-foreground mt-0.5 leading-snug">{alert.message}</p>
-                          <div className="mt-1.5 flex items-center gap-1 text-[10px] text-muted-foreground/70">
-                            <Clock className="h-3 w-3" />
-                            {getRelativeTime(alert.timestamp)}
+                          <p className="text-body-sm text-on-surface-muted mt-0.5 line-clamp-2">
+                            {alert.message}
+                          </p>
+                          <div className="flex items-center gap-1 text-[11px] text-on-surface-muted/80 mt-1">
+                            <Clock className="h-2.5 w-2.5" />
+                            <span>{getRelativeTime(alert.timestamp)}</span>
                           </div>
                         </div>
                       </button>
                     );
                   })
                 ) : (
-                  <p className="py-6 text-center text-xs text-muted-foreground">No recent notifications</p>
+                  <p className="text-body-sm text-on-surface-muted text-center py-6">
+                    No active notifications
+                  </p>
                 )}
+              </div>
+
+              <div className="pt-sm border-t border-border flex items-center justify-between">
+                <Link
+                  to="/alerts"
+                  onClick={() => setShowNotifications(false)}
+                  className="font-label text-label-md text-primary hover:underline"
+                >
+                  View all alerts
+                </Link>
+                <span className="text-[11px] text-on-surface-muted">Click an item to open room</span>
               </div>
             </div>
           )}
         </div>
 
-        {/* Divider */}
-        <div className="mx-0.5 h-6 w-px bg-border" />
-
-        {/* User avatar & sign out */}
-        <div className="flex items-center gap-1 sm:gap-2" title={userEmail}>
-          {imgSrc ? (
-            <img
-              src={imgSrc}
-              alt={userName}
-              className="h-8 w-8 rounded-full border border-border object-cover shrink-0"
-              referrerPolicy="no-referrer"
-              onError={() => {
-                // If Supabase Storage image fails, fall back to Google avatar
-                if (imgSrc !== googleAvatar && googleAvatar) {
-                  setImgSrc(googleAvatar);
-                } else {
-                  setImgSrc(undefined);
-                }
-              }}
-            />
-          ) : (
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shrink-0">
-              {getInitials(userName)}
-            </div>
-          )}
-
-          <span className="hidden max-w-[120px] truncate text-sm font-medium text-foreground md:block">
-            {userName}
-          </span>
+        {/* User pill + quick sign out on desktop */}
+        <div className="flex items-center gap-xs pl-xs">
+          <Link
+            to="/settings"
+            className="flex items-center gap-sm rounded-full border border-border bg-surface pl-1 pr-2.5 py-1 hover:bg-pale-sky transition-colors"
+            title={userEmail}
+          >
+            {imgSrc ? (
+              <img
+                src={imgSrc}
+                alt={userName}
+                onError={() => setImgSrc(undefined)}
+                className="w-7 h-7 rounded-full object-cover shrink-0"
+              />
+            ) : (
+              <span className="w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-md inline-flex items-center justify-center shrink-0">
+                {getInitials(userName)}
+              </span>
+            )}
+            <span className="hidden xl:inline font-label text-label-md text-on-surface max-w-[120px] truncate">
+              {userName.split(" ")[0]}
+            </span>
+          </Link>
 
           <button
+            type="button"
             onClick={handleSignOut}
             aria-label="Sign out"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors focus-visible:ring-2 focus-visible:ring-destructive"
             title="Sign out"
+            className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-muted hover:text-danger hover:bg-danger-container/50 transition-colors"
           >
             <LogOut className="h-4 w-4" />
           </button>

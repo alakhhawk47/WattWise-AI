@@ -104,8 +104,8 @@ export function CollegeFormFields({
 
   const inputClass = (err?: string) =>
     cn(
-      "w-full min-h-[44px] rounded-xl border bg-muted/40 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-colors",
-      err ? "border-destructive focus:ring-destructive" : "border-input"
+      "w-full min-h-[44px] rounded-[10px] border bg-surface px-3.5 py-2.5 text-body-md text-on-surface placeholder:text-on-surface-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors",
+      err ? "border-danger focus:ring-danger/20" : "border-border"
     );
 
   return (
@@ -241,7 +241,7 @@ export function CollegeFormFields({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/90 transition-colors disabled:opacity-50"
+          className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-[10px] bg-primary px-6 py-2.5 font-label text-label-lg text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50"
         >
           {isSubmitting ? (
             <>

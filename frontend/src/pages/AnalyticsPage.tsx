@@ -1,363 +1,494 @@
-// Analytics Page — Dynamic College-Scoped Campus Energy Analytics
-// Computes metrics, consumption trends, risk distribution, and room rankings directly from user's classrooms
-
-import { useNavigate } from "react-router-dom";
-import {
-  BarChart3,
-  TrendingUp,
-  Leaf,
-  Users,
-  ShieldAlert,
-  PieChart as PieIcon,
-  School,
-  Plus,
-} from "lucide-react";
+import { useState, useMemo } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { Plus } from "lucide-react";
 import {
   ResponsiveContainer,
   LineChart,
   Line,
+  AreaChart,
+  Area,
   BarChart,
   Bar,
   PieChart,
   Pie,
   Cell,
+  ScatterChart,
+  Scatter,
+  ZAxis,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
 } from "recharts";
 import { useAuth } from "@/hooks/useAuth";
 import { useApp } from "@/context/AppContext";
 import { computeAnalyticsFromClassrooms } from "@/services/campusAnalyticsService";
+import { cn } from "@/lib/utils";
+
+const LOAD_COLORS = ["#263B4A", "#7897A9", "#B77B69"];
 
 export function AnalyticsPage() {
   const { college } = useAuth();
   const { classrooms, chartData } = useApp();
   const navigate = useNavigate();
 
-  const analytics = computeAnalyticsFromClassrooms(classrooms);
+  const [daysFilter, setDaysFilter] = useState<"7" | "30" | "90">("30");
+  const [buildingFilter, setBuildingFilter] = useState<string>("all");
+  const [roomFilter, setRoomFilter] = useState<string>("all");
+  const [compareMode, setCompareMode] = useState<"previous" | "baseline">("previous");
 
-  const sortedByPower = [...classrooms].sort((a, b) => b.currentPower - a.currentPower);
-  const highestEnergyRooms = sortedByPower.slice(0, 5);
-  const lowestEnergyRooms = sortedByPower.slice(-5).reverse();
+  const buildings = useMemo(() => {
+    const set = new Set<string>();
+    classrooms.forEach((c) => {
+      if (c.building?.trim()) set.add(c.building.trim());
+    });
+    return Array.from(set).sort();
+  }, [classrooms]);
+
+  const scopedClassrooms = useMemo(() => {
+    return classrooms.filter((room) => {
+      const okBuilding = buildingFilter === "all" || room.building === buildingFilter;
+      const okRoom = roomFilter === "all" || room.id === roomFilter;
+      return okBuilding && okRoom;
+    });
+  }, [classrooms, buildingFilter, roomFilter]);
+
+  const analytics = useMemo(
+    () => computeAnalyticsFromClassrooms(scopedClassrooms),
+    [scopedClassrooms]
+  );
+
+  const horizonScale = daysFilter === "7" ? 7 : daysFilter === "90" ? 90 : 30;
+
+  const kpiSummary = useMemo(() => {
+    const totalKw = scopedClassrooms.reduce((s, r) => s + r.currentPower, 0);
+    const expectedKw = scopedClassrooms.reduce((s, r) => s + r.expectedPower, 0);
+    const avgDailyKwh = Math.round(totalKw * 6.5 * 10) / 10;
+    const totalPeriodKwh = Math.round(avgDailyKwh * (horizonScale / 7));
+    const peakKwh = Math.round(analytics.peakPower * 6.5 * 10) / 10;
+    const estSavingsKwh = Math.max(
+      0,
+      Math.round(Math.max(totalKw - expectedKw, totalKw * 0.14) * 6.5 * (horizonScale / 7))
+    );
+    const estCarbonTonnes = Math.round(((totalPeriodKwh * 0.82) / 1000) * 100) / 100;
+    return {
+      totalPeriodKwh,
+      avgDailyKwh,
+      peakKwh,
+      estSavingsKwh,
+      estCarbonTonnes,
+    };
+  }, [scopedClassrooms, analytics.peakPower, horizonScale]);
+
+  const sortedRooms = useMemo(() => {
+    return [...scopedClassrooms].sort((a, b) => b.currentPower - a.currentPower);
+  }, [scopedClassrooms]);
+
+  const maxRoomKwh = Math.max(
+    1,
+    ...(sortedRooms.map((r) => Math.round(r.currentPower * 6.5 * 10) / 10))
+  );
+
+  // Trend series derived from dynamic scoped classroom load & global daily pattern
+  const trendSeries = useMemo(() => {
+    const base = chartData.dailyEnergy;
+    const roomScale =
+      classrooms.length > 0 ? Math.max(0.2, scopedClassrooms.length / classrooms.length) : 1;
+    const labels = ["Wk 1", "Wk 2", "Wk 3", "Wk 4", "Wk 5", "Wk 6"];
+    return labels.map((label, idx) => {
+      const point = base[idx % Math.max(base.length, 1)] || { actual: 18, predicted: 15 };
+      const mult = (horizonScale / 30) * 8.5 * roomScale;
+      return {
+        label,
+        current: Math.round(point.actual * mult),
+        comparison: Math.round(
+          point.predicted * mult * (compareMode === "previous" ? 1.06 : 0.92)
+        ),
+      };
+    });
+  }, [chartData.dailyEnergy, scopedClassrooms.length, classrooms.length, horizonScale, compareMode]);
+
+  // Energy distribution by load computed from equipment counts in scoped classrooms
+  const loadBreakdown = useMemo(() => {
+    const acUnits = scopedClassrooms.reduce((s, r) => s + r.acCount, 0);
+    const lightsFans = scopedClassrooms.reduce((s, r) => s + r.lightsCount + r.fansCount, 0);
+    const extraRooms = scopedClassrooms.filter((r) => Boolean(r.otherEquipment?.trim())).length;
+
+    const acWeight = Math.max(1, acUnits * 1.6);
+    const lfWeight = Math.max(1, lightsFans * 0.12);
+    const eqWeight = Math.max(1, extraRooms * 1.1 + scopedClassrooms.length * 0.4);
+    const sum = acWeight + lfWeight + eqWeight;
+
+    return [
+      { name: "HVAC / Cooling", value: Math.round((acWeight / sum) * 100) },
+      { name: "Lighting & Fans", value: Math.round((lfWeight / sum) * 100) },
+      {
+        name: "Lab & Other Equipment",
+        value: Math.max(5, 100 - Math.round((acWeight / sum) * 100) - Math.round((lfWeight / sum) * 100)),
+      },
+    ];
+  }, [scopedClassrooms]);
+
+  // Occupancy vs energy scatter data
+  const scatterData = useMemo(() => {
+    return scopedClassrooms.map((r) => ({
+      name: r.name,
+      occupancyPct: r.capacity > 0 ? Math.min(100, Math.round((r.occupancy / r.capacity) * 100)) : 0,
+      energyKwh: Math.round(r.currentPower * 6.5 * 10) / 10,
+      status: r.status,
+    }));
+  }, [scopedClassrooms]);
+
+  // Building comparison data
+  const buildingBars = useMemo(() => {
+    const map = new Map<string, number>();
+    scopedClassrooms.forEach((r) => {
+      const kwh = Math.round(r.currentPower * 6.5 * (horizonScale / 7));
+      map.set(r.building || "Main", (map.get(r.building || "Main") || 0) + kwh);
+    });
+    return Array.from(map.entries()).map(([building, kwh]) => ({ building, kwh }));
+  }, [scopedClassrooms, horizonScale]);
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="flex flex-col gap-lg animate-fade-in">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="rounded-xl bg-primary/10 p-2.5">
-          <BarChart3 className="h-5 w-5 text-primary" />
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Campus Energy Analytics</h1>
-          <p className="text-sm text-muted-foreground">
-            {college?.institution_name || "Your Institution"} · Consumption patterns and risk
-            distribution across {classrooms.length}{" "}
-            {classrooms.length === 1 ? "classroom" : "classrooms"}.
+          <h1 className="font-display text-headline-md md:text-headline-lg-mobile text-on-surface">
+            Energy Analytics
+          </h1>
+          <p className="font-body text-body-md text-on-surface-muted mt-xs">
+            Explore campus energy consumption patterns and trends ·{" "}
+            {college?.institution_name || "Your Institution"}
           </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-sm">
+          <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              sensors
+            </span>
+            Simulated Telemetry
+          </span>
+          <Link
+            to="/reports"
+            className="px-md py-sm min-h-[40px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue transition-colors"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              picture_as_pdf
+            </span>
+            Export Report
+          </Link>
         </div>
       </div>
 
       {classrooms.length === 0 ? (
-        <div className="flex min-h-[340px] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card p-8 text-center space-y-4">
-          <div className="rounded-2xl bg-primary/10 p-4">
-            <School className="h-10 w-10 text-primary" />
+        <section className="rounded-lg border border-dashed border-border bg-surface-card p-2xl text-center flex flex-col items-center justify-center gap-md">
+          <div className="w-14 h-14 rounded-full bg-pale-sky border border-border flex items-center justify-center text-primary">
+            <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
+              analytics
+            </span>
           </div>
-          <div className="space-y-1 max-w-md">
-            <h2 className="text-xl font-bold text-foreground">No classrooms added yet.</h2>
-            <p className="text-sm text-muted-foreground">
-              Add classrooms to view energy analytics, building-level comparisons, and classroom rankings.
+          <div className="max-w-md space-y-xs">
+            <h2 className="font-display text-headline-md text-on-surface">
+              No classrooms configured yet.
+            </h2>
+            <p className="font-body text-body-md text-on-surface-muted">
+              Add classrooms to generate consumption trends, load breakdowns, and building comparisons.
             </p>
           </div>
           <button
             type="button"
             onClick={() => navigate("/classrooms")}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow hover:bg-primary/90 transition-colors"
+            className="inline-flex items-center gap-xs px-lg py-sm min-h-[42px] rounded-[10px] bg-primary text-on-primary font-label text-label-lg hover:bg-slate-blue"
           >
             <Plus className="h-4 w-4" />
-            Add Your First Classroom
+            Add First Classroom
           </button>
-        </div>
+        </section>
       ) : (
         <>
-          {/* Top Stat Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-border bg-card p-5 card-hover">
-              <div className="flex items-center justify-between text-muted-foreground mb-2">
-                <span className="text-xs font-medium">Est. Weekly Carbon Saved</span>
-                <Leaf className="h-4 w-4 text-emerald-500" />
-              </div>
-              <p className="text-2xl font-bold text-foreground font-mono">
-                {analytics.carbonSavedTotal} kg
-              </p>
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-1">
-                Simulated from {classrooms.length} {classrooms.length === 1 ? "room" : "rooms"}
+          {/* Filter Controls */}
+          <section className="bg-surface-card border border-border rounded-lg p-md flex flex-wrap items-center gap-sm">
+            <select
+              aria-label="Date range"
+              value={daysFilter}
+              onChange={(e) => setDaysFilter(e.target.value as "7" | "30" | "90")}
+              className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
+            >
+              <option value="30">Last 30 Days</option>
+              <option value="7">Last 7 Days</option>
+              <option value="90">Last Quarter</option>
+            </select>
+
+            <select
+              aria-label="Building filter"
+              value={buildingFilter}
+              onChange={(e) => {
+                setBuildingFilter(e.target.value);
+                setRoomFilter("all");
+              }}
+              className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
+            >
+              <option value="all">All Buildings</option>
+              {buildings.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Classroom filter"
+              value={roomFilter}
+              onChange={(e) => setRoomFilter(e.target.value)}
+              className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
+            >
+              <option value="all">All Classrooms</option>
+              {classrooms
+                .filter((c) => buildingFilter === "all" || c.building === buildingFilter)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+
+            <select
+              aria-label="Comparison period"
+              value={compareMode}
+              onChange={(e) => setCompareMode(e.target.value as "previous" | "baseline")}
+              className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
+            >
+              <option value="previous">Compare: Previous Period</option>
+              <option value="baseline">Compare: Baseline Target</option>
+            </select>
+          </section>
+
+          {/* 5 Analytics KPI Cards */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md">
+            <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+              <p className="font-label text-label-md text-on-surface-muted">Total Consumption</p>
+              <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
+                {kpiSummary.totalPeriodKwh.toLocaleString()} kWh
               </p>
             </div>
-
-            <div className="rounded-2xl border border-border bg-card p-5 card-hover">
-              <div className="flex items-center justify-between text-muted-foreground mb-2">
-                <span className="text-xs font-medium">Average Occupancy</span>
-                <Users className="h-4 w-4 text-primary" />
-              </div>
-              <p className="text-2xl font-bold text-foreground font-mono">
-                {analytics.avgOccupancy} students
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Out of {analytics.totalCapacity} total seats
+            <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+              <p className="font-label text-label-md text-on-surface-muted">Avg Daily</p>
+              <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
+                {kpiSummary.avgDailyKwh} kWh
               </p>
             </div>
-
-            <div className="rounded-2xl border border-border bg-card p-5 card-hover">
-              <div className="flex items-center justify-between text-muted-foreground mb-2">
-                <span className="text-xs font-medium">Peak Campus Power</span>
-                <TrendingUp className="h-4 w-4 text-amber-500" />
-              </div>
-              <p className="text-2xl font-bold text-foreground font-mono">
-                {analytics.peakPower} kW
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Across {analytics.totalDevices} configured devices
+            <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+              <p className="font-label text-label-md text-on-surface-muted">Peak Consumption</p>
+              <p className="font-display text-headline-md text-on-danger-container tabular-nums mt-xs">
+                {kpiSummary.peakKwh} kWh
               </p>
             </div>
-
-            <div className="rounded-2xl border border-border bg-card p-5 card-hover">
-              <div className="flex items-center justify-between text-muted-foreground mb-2">
-                <span className="text-xs font-medium">High Risk Classrooms</span>
-                <ShieldAlert className="h-4 w-4 text-red-500" />
-              </div>
-              <p className="text-2xl font-bold text-foreground font-mono">
-                {classrooms.filter((c) => c.status === "high-usage").length}{" "}
-                {classrooms.filter((c) => c.status === "high-usage").length === 1 ? "Room" : "Rooms"}
-              </p>
-              <p className="text-xs text-red-500 font-semibold mt-1">
-                {classrooms.filter((c) => c.status === "high-usage").length > 0
-                  ? "Requires facility attention"
-                  : "All rooms within normal limits"}
+            <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+              <p className="font-label text-label-md text-on-surface-muted">Est. Energy Savings</p>
+              <p className="font-display text-headline-md text-efficient tabular-nums mt-xs">
+                {kpiSummary.estSavingsKwh} kWh
               </p>
             </div>
-          </div>
+            <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+              <p className="font-label text-label-md text-on-surface-muted">Est. Carbon Impact</p>
+              <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
+                {kpiSummary.estCarbonTonnes} t CO₂
+              </p>
+            </div>
+          </section>
 
-          {/* Row 1: Daily Energy Trend & Risk Distribution */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="rounded-2xl border border-border bg-card p-5 lg:col-span-2 space-y-4 card-hover">
+          {/* 6 Analytics Visualizations */}
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+            {/* 1. Energy Consumption Trend */}
+            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
               <div>
-                <h3 className="text-sm font-semibold text-foreground">Daily Energy Consumption Trend</h3>
-                <p className="text-xs text-muted-foreground">
-                  Hourly simulated load vs baseline target (kW)
+                <h2 className="font-display text-headline-sm text-on-surface">
+                  Energy Consumption Trend
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  Simulated {daysFilter}-day kWh trajectory vs{" "}
+                  {compareMode === "previous" ? "previous period" : "baseline target"}
                 </p>
               </div>
-              <div className="h-[220px] w-full min-w-0 sm:h-[250px]">
+              <div className="h-52 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData.dailyEnergy} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} />
-                    <XAxis dataKey="hour" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} width={35} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "0.75rem",
-                        fontSize: "0.75rem",
-                      }}
-                    />
-                    <Legend iconType="circle" wrapperStyle={{ fontSize: "0.75rem" }} />
-                    <Line
-                      type="monotone"
-                      dataKey="actual"
-                      name="Actual Usage"
-                      stroke="hsl(142, 55%, 42%)"
-                      strokeWidth={2.5}
-                      dot={false}
-                      isAnimationActive={true}
-                      animationDuration={900}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="predicted"
-                      name="AI Target"
-                      stroke="hsl(80, 75%, 50%)"
-                      strokeWidth={2}
-                      strokeDasharray="6 3"
-                      dot={false}
-                      isAnimationActive={true}
-                      animationDuration={1100}
-                    />
+                  <LineChart data={trendSeries} margin={{ top: 10, right: 10, left: -14, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fill: "#526E80", fontSize: 12 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
+                    <YAxis tick={{ fill: "#526E80", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
+                    <Line type="monotone" dataKey="current" name="Current (kWh)" stroke="#263B4A" strokeWidth={2.5} dot={{ r: 3, fill: "#263B4A" }} />
+                    <Line type="monotone" dataKey="comparison" name="Comparison (kWh)" stroke="#7897A9" strokeWidth={2} strokeDasharray="4 4" dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </article>
 
-            <div className="rounded-2xl border border-border bg-card p-5 space-y-4 card-hover">
+            {/* 2. Classroom-wise Horizontal Bars */}
+            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
               <div>
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                  <PieIcon className="h-4 w-4 text-primary" />
-                  Classroom Risk Distribution
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Breakdown of {classrooms.length} {classrooms.length === 1 ? "classroom" : "classrooms"} by risk status
+                <h2 className="font-display text-headline-sm text-on-surface">
+                  Classroom-wise Consumption
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  Top consuming classrooms today (kWh)
                 </p>
               </div>
-              <div className="h-[220px] w-full min-w-0 sm:h-[250px]">
+              <div className="flex flex-col gap-sm">
+                {sortedRooms.slice(0, 5).map((room) => {
+                  const estKwh = Math.round(room.currentPower * 6.5 * 10) / 10;
+                  const pct = Math.max(8, Math.min(100, Math.round((estKwh / maxRoomKwh) * 100)));
+                  const barColor =
+                    room.status === "high-usage"
+                      ? "bg-danger"
+                      : room.status === "warning"
+                        ? "bg-warning"
+                        : "bg-primary";
+                  return (
+                    <div key={room.id}>
+                      <div className="flex justify-between font-label text-label-md mb-xs">
+                        <span className="text-on-surface truncate">{room.name}</span>
+                        <span className="tabular-nums text-on-surface-muted">{estKwh} kWh</span>
+                      </div>
+                      <div className="w-full h-2.5 rounded-full bg-surface overflow-hidden">
+                        <div className={cn("h-full rounded-full", barColor)} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </article>
+
+            {/* 3. Energy Distribution by Load */}
+            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+              <div>
+                <h2 className="font-display text-headline-sm text-on-surface">
+                  Energy Distribution by Load
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  Estimated share across cooling, lighting, and classroom equipment
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-lg">
+                <div className="w-40 h-40 shrink-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={loadBreakdown}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={42}
+                        outerRadius={66}
+                        paddingAngle={2}
+                      >
+                        {loadBreakdown.map((_, idx) => (
+                          <Cell key={idx} fill={LOAD_COLORS[idx % LOAD_COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <ul className="flex flex-col gap-sm font-body text-body-md">
+                  {loadBreakdown.map((item, idx) => (
+                    <li key={item.name} className="flex items-center gap-sm">
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0"
+                        style={{ backgroundColor: LOAD_COLORS[idx % LOAD_COLORS.length] }}
+                      />
+                      <span className="text-on-surface">
+                        {item.name} — <strong className="tabular-nums">{item.value}%</strong>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+
+            {/* 4. Occupancy vs Energy Scatter */}
+            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+              <div>
+                <h2 className="font-display text-headline-sm text-on-surface">
+                  Occupancy vs Energy Consumption
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  Rooms with low occupancy and high consumption represent peak waste opportunity
+                </p>
+              </div>
+              <div className="h-52 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={analytics.riskDistribution}
-                      cx="50%"
-                      cy="45%"
-                      innerRadius={50}
-                      outerRadius={80}
-                      paddingAngle={4}
-                      dataKey="value"
-                      strokeWidth={0}
-                      isAnimationActive={true}
-                      animationDuration={1000}
-                    >
-                      {analytics.riskDistribution.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                  <ScatterChart margin={{ top: 10, right: 10, left: -14, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" />
+                    <XAxis type="number" dataKey="occupancyPct" name="Occupancy" unit="%" domain={[0, 100]} tick={{ fill: "#526E80", fontSize: 12 }} />
+                    <YAxis type="number" dataKey="energyKwh" name="Energy" unit=" kWh" tick={{ fill: "#526E80", fontSize: 12 }} />
+                    <ZAxis range={[70, 140]} />
+                    <Tooltip cursor={{ strokeDasharray: "3 3" }} contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
+                    <Scatter name="Classrooms" data={scatterData} fill="#263B4A">
+                      {scatterData.map((entry, idx) => (
+                        <Cell
+                          key={idx}
+                          fill={
+                            entry.status === "high-usage"
+                              ? "#B94A48"
+                              : entry.status === "warning"
+                                ? "#C98A2C"
+                                : "#263B4A"
+                          }
+                        />
                       ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "0.75rem",
-                        fontSize: "0.75rem",
-                      }}
-                    />
-                    <Legend iconType="circle" wrapperStyle={{ fontSize: "0.7rem", paddingTop: "8px" }} />
-                  </PieChart>
+                    </Scatter>
+                  </ScatterChart>
                 </ResponsiveContainer>
               </div>
-            </div>
-          </div>
+            </article>
 
-          {/* Row 2: Weekly & Monthly Projections */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-card p-5 space-y-4 card-hover">
+            {/* 5. Daily Pattern Area */}
+            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
               <div>
-                <h3 className="text-sm font-semibold text-foreground">Weekly Consumption Projection</h3>
-                <p className="text-xs text-muted-foreground">Actual vs Target consumption by day (kWh)</p>
+                <h2 className="font-display text-headline-sm text-on-surface">
+                  Daily Consumption Pattern
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  Simulated campus load curve across academic operating hours
+                </p>
               </div>
-              <div className="h-[220px] w-full min-w-0 sm:h-[240px]">
+              <div className="h-48 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={analytics.weeklyData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} />
-                    <XAxis dataKey="day" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} width={40} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "0.75rem",
-                        fontSize: "0.75rem",
-                      }}
-                    />
-                    <Bar dataKey="actual" name="Actual (kWh)" fill="hsl(142, 55%, 42%)" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="target" name="Target (kWh)" fill="hsl(80, 75%, 55%)" radius={[4, 4, 0, 0]} />
+                  <AreaChart data={chartData.dailyEnergy} margin={{ top: 10, right: 10, left: -14, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
+                    <XAxis dataKey="hour" tick={{ fill: "#526E80", fontSize: 12 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
+                    <YAxis tick={{ fill: "#526E80", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
+                    <Area type="monotone" dataKey="actual" name="Campus Load (kW)" stroke="#263B4A" strokeWidth={2.5} fill="#DCE9EF" fillOpacity={0.75} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </article>
+
+            {/* 6. Building Comparison Bar */}
+            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+              <div>
+                <h2 className="font-display text-headline-sm text-on-surface">
+                  Building Comparison
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  Estimated period kWh grouped by campus building
+                </p>
+              </div>
+              <div className="h-48 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={buildingBars} margin={{ top: 10, right: 10, left: -14, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
+                    <XAxis dataKey="building" tick={{ fill: "#526E80", fontSize: 12 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
+                    <YAxis tick={{ fill: "#526E80", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
+                    <Bar dataKey="kwh" name="Energy (kWh)" fill="#263B4A" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-5 space-y-4 card-hover">
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">Monthly Consumption & Savings</h3>
-                <p className="text-xs text-muted-foreground">Projected monthly kWh consumption and energy saved</p>
-              </div>
-              <div className="h-[220px] w-full min-w-0 sm:h-[240px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={analytics.monthlyData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} />
-                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} width={45} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "0.75rem",
-                        fontSize: "0.75rem",
-                      }}
-                    />
-                    <Bar dataKey="consumption" name="Consumed (kWh)" fill="hsl(200, 70%, 50%)" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="saved" name="Saved (kWh)" fill="hsl(142, 55%, 42%)" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          {/* Row 3: Highest vs Lowest Energy Classrooms */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-card p-5 space-y-3 card-hover">
-              <h3 className="text-sm font-semibold text-foreground flex items-center justify-between">
-                <span>Highest Energy Consuming Rooms</span>
-                <span className="text-xs text-red-500 font-normal">Top {highestEnergyRooms.length}</span>
-              </h3>
-
-              <div className="space-y-2">
-                {highestEnergyRooms.map((room, idx) => (
-                  <div
-                    key={room.id}
-                    onClick={() => navigate(`/classrooms/${room.id}`)}
-                    className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-muted/30 p-3 text-xs transition-colors hover:bg-muted/50"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-100 dark:bg-red-500/20 font-bold text-red-600 dark:text-red-400 font-mono">
-                        {idx + 1}
-                      </span>
-                      <div>
-                        <p className="font-semibold text-foreground">{room.name}</p>
-                        <p className="text-muted-foreground">
-                          {room.building} · {room.occupancy}/{room.capacity} students
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-foreground font-mono">{room.currentPower} kW</p>
-                      <p className="text-[10px] text-red-500 font-medium">Risk Score: {room.riskScore}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-5 space-y-3 card-hover">
-              <h3 className="text-sm font-semibold text-foreground flex items-center justify-between">
-                <span>Most Efficient (Lowest Energy) Rooms</span>
-                <span className="text-xs text-emerald-500 font-normal">Top {lowestEnergyRooms.length}</span>
-              </h3>
-
-              <div className="space-y-2">
-                {lowestEnergyRooms.map((room, idx) => (
-                  <div
-                    key={room.id}
-                    onClick={() => navigate(`/classrooms/${room.id}`)}
-                    className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-muted/30 p-3 text-xs transition-colors hover:bg-muted/50"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/20 font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                        {idx + 1}
-                      </span>
-                      <div>
-                        <p className="font-semibold text-foreground">{room.name}</p>
-                        <p className="text-muted-foreground">
-                          {room.building} · {room.occupancy}/{room.capacity} students
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-foreground font-mono">{room.currentPower} kW</p>
-                      <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
-                        Risk Score: {room.riskScore}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+            </article>
+          </section>
         </>
       )}
     </div>

@@ -12,6 +12,9 @@ import { DashboardPage } from "@/pages/DashboardPage";
 
 // Lazy-loaded heavy pages for performance
 const AnalyticsPage = lazy(() => import("@/pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
+const InstitutionProfilePage = lazy(() => import("@/pages/InstitutionProfilePage").then((m) => ({ default: m.InstitutionProfilePage })));
+const RecommendationsPage = lazy(() => import("@/pages/RecommendationsPage").then((m) => ({ default: m.RecommendationsPage })));
+const AlertsPage = lazy(() => import("@/pages/AlertsPage").then((m) => ({ default: m.AlertsPage })));
 const ClassroomsPage = lazy(() => import("@/pages/ClassroomsPage").then((m) => ({ default: m.ClassroomsPage })));
 const ClassroomDetailPage = lazy(() => import("@/pages/ClassroomDetailPage").then((m) => ({ default: m.ClassroomDetailPage })));
 const ReportsPage = lazy(() => import("@/pages/ReportsPage").then((m) => ({ default: m.ReportsPage })));
@@ -58,7 +61,10 @@ function App() {
                 }
               >
                 <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/institution" element={<Suspense fallback={<LazyFallback />}><InstitutionProfilePage /></Suspense>} />
                 <Route path="/analytics" element={<Suspense fallback={<LazyFallback />}><AnalyticsPage /></Suspense>} />
+                <Route path="/recommendations" element={<Suspense fallback={<LazyFallback />}><RecommendationsPage /></Suspense>} />
+                <Route path="/alerts" element={<Suspense fallback={<LazyFallback />}><AlertsPage /></Suspense>} />
                 <Route path="/classrooms" element={<Suspense fallback={<LazyFallback />}><ClassroomsPage /></Suspense>} />
                 <Route path="/classrooms/:id" element={<Suspense fallback={<LazyFallback />}><ClassroomDetailPage /></Suspense>} />
                 <Route path="/reports" element={<Suspense fallback={<LazyFallback />}><ReportsPage /></Suspense>} />

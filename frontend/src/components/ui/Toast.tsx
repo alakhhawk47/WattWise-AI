@@ -58,39 +58,36 @@ function ToastItem({ toast, onClose }: { toast: ToastMessage; onClose: () => voi
 
   const config = {
     success: {
-      icon: <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />,
-      border: "border-emerald-500/30 dark:border-emerald-500/20",
-      bg: "bg-emerald-50/90 dark:bg-emerald-950/40",
+      icon: <CheckCircle2 className="h-5 w-5 text-efficient shrink-0" />,
+      border: "border-efficient/30",
     },
     error: {
-      icon: <AlertCircle className="h-5 w-5 text-red-500 shrink-0" />,
-      border: "border-red-500/30 dark:border-red-500/20",
-      bg: "bg-red-50/90 dark:bg-red-950/40",
+      icon: <AlertCircle className="h-5 w-5 text-danger shrink-0" />,
+      border: "border-danger/30",
     },
     info: {
-      icon: <Info className="h-5 w-5 text-blue-500 shrink-0" />,
-      border: "border-blue-500/30 dark:border-blue-500/20",
-      bg: "bg-blue-50/90 dark:bg-blue-950/40",
+      icon: <Info className="h-5 w-5 text-primary shrink-0" />,
+      border: "border-primary/25",
     },
   }[toast.type || "success"];
 
   return (
     <div
       className={cn(
-        "pointer-events-auto flex items-start gap-3 rounded-xl border bg-card/95 backdrop-blur-md p-4 shadow-xl text-foreground",
+        "pointer-events-auto flex items-start gap-3 rounded-lg border bg-surface-card p-4 shadow-xl text-on-surface",
         "transition-all duration-300 animate-slide-up",
         config.border
       )}
     >
       {config.icon}
       <div className="flex-1 text-xs">
-        {toast.title && <p className="font-bold text-foreground mb-0.5">{toast.title}</p>}
-        <p className="text-muted-foreground leading-relaxed">{toast.message}</p>
+        {toast.title && <p className="font-title font-semibold text-on-surface mb-0.5">{toast.title}</p>}
+        <p className="text-on-surface-muted leading-relaxed">{toast.message}</p>
       </div>
       <button
         onClick={onClose}
         aria-label="Close notification"
-        className="rounded-lg p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+        className="rounded-sm p-1 text-on-surface-muted hover:text-on-surface hover:bg-pale-sky transition-colors"
       >
         <X className="h-3.5 w-3.5" />
       </button>
