@@ -125,11 +125,10 @@ export function CsvImportModal({
             </div>
             <div>
               <h2 className="font-display text-headline-sm text-on-surface">
-                Import Campus Readings (CSV)
+                Import Readings (CSV)
               </h2>
               <p className="text-body-sm text-on-surface-muted">
-                Validates timestamps, units, measurement types, duplicates, and max {MAX_CSV_ROWS}{" "}
-                rows per upload.
+                Upload meter readings in CSV format (up to {MAX_CSV_ROWS} rows per file).
               </p>
             </div>
           </div>
@@ -250,8 +249,8 @@ export function CsvImportModal({
                   <div className="rounded-md bg-efficient-container/40 border border-efficient/30 p-sm flex items-center gap-xs text-body-sm text-on-efficient-container">
                     <CheckCircle2 className="h-4 w-4 shrink-0" />
                     <span>
-                      Ready to insert {parseResult.validRows.length} validated readings into Supabase
-                      (existing DB timestamps will be safely deduplicated).
+                      Ready to import {parseResult.validRows.length} readings (existing timestamps
+                      are skipped automatically).
                     </span>
                   </div>
                 )}

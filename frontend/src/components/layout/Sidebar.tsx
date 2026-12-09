@@ -34,7 +34,7 @@ const navGroups: NavGroup[] = [
     label: "Energy Intelligence",
     items: [
       { title: "Analytics", href: "/analytics", materialIcon: "analytics" },
-      { title: "AI Recommendations", href: "/recommendations", materialIcon: "lightbulb" },
+      { title: "Recommendations", href: "/recommendations", materialIcon: "lightbulb" },
       {
         title: "Alerts",
         href: "/alerts",

@@ -80,7 +80,7 @@ export function ClassroomsPage() {
         const updated = await updateClassroom(editingRoom.id, input);
         showToast({
           title: "Classroom Updated",
-          message: `${updated.name} changes saved to Supabase.`,
+          message: `${updated.name} changes saved.`,
           type: "success",
         });
       } else {

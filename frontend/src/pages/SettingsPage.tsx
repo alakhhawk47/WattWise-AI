@@ -339,7 +339,7 @@ export function SettingsPage() {
               <div>
                 <p className="font-title text-title-md text-on-surface">Anomaly Alert Notifications</p>
                 <p className="font-body text-body-sm text-on-surface-muted">
-                  Show notifications when measured readings exceed historical Median + 1.5×IQR thresholds
+                  Show notifications when unusual consumption spikes are detected
                 </p>
               </div>
               <input
@@ -378,47 +378,39 @@ export function SettingsPage() {
 
         {/* Right Column */}
         <div className="lg:col-span-5 flex flex-col gap-lg">
-          {/* Application Information */}
+          {/* About WattWise AI */}
           <section className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
-            <div className="flex flex-wrap items-center justify-between gap-sm">
-              <h2 className="font-display text-headline-sm text-on-surface">
-                Application Information
-              </h2>
-              <span className="px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
-                Provenance-Backed Data
-              </span>
-            </div>
+            <h2 className="font-display text-headline-sm text-on-surface">
+              About WattWise AI
+            </h2>
 
             <div className="flex flex-col gap-sm font-body text-body-md">
               <div className="flex justify-between py-xs border-b border-border">
-                <span className="text-on-surface-muted">Platform</span>
-                <span className="font-mono text-mono-md text-on-surface">WattWise AI 2.4</span>
+                <span className="text-on-surface-muted">Product</span>
+                <span className="text-on-surface font-medium">WattWise AI</span>
               </div>
               <div className="flex justify-between py-xs border-b border-border">
-                <span className="text-on-surface-muted">Analytics Engine</span>
-                <span className="text-on-surface">Historical Median + 1.5×IQR</span>
+                <span className="text-on-surface-muted">Workspace Views</span>
+                <span className="text-on-surface">My Campus · Explore Demo</span>
               </div>
               <div className="flex justify-between py-xs border-b border-border">
-                <span className="text-on-surface-muted">Data Modes</span>
-                <span className="text-on-info-container font-medium">BDG1 Reference · My Campus CSV</span>
+                <span className="text-on-surface-muted">Data Inputs</span>
+                <span className="text-on-surface">Manual Readings · CSV · Occupancy Logs</span>
               </div>
             </div>
 
-            <div className="rounded-md bg-pale-sky border border-border p-md">
-              <p className="font-label text-label-md text-on-surface">Hardware & Telemetry Status</p>
-              <p className="font-body text-body-sm text-on-surface-muted mt-xs leading-relaxed">
-                Physical ESP32 sensors are not connected. Reference Dataset Mode displays verified
-                historical BDG1 non-residential readings; My Campus Mode uses strictly manual
-                entries, CSV uploads, and separately logged occupancy intervals.
-              </p>
-            </div>
+            <p className="font-body text-body-sm text-on-surface-muted leading-relaxed">
+              Explore Demo uses preloaded historical sample campus data. My Campus keeps your
+              institution&apos;s meters, uploaded readings, and occupancy logs in a dedicated
+              workspace.
+            </p>
           </section>
 
-          {/* Security */}
+          {/* Account */}
           <section className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
-            <h2 className="font-display text-headline-sm text-on-surface">Security</h2>
+            <h2 className="font-display text-headline-sm text-on-surface">Account</h2>
             <p className="font-body text-body-sm text-on-surface-muted">
-              Signed in via Google OAuth ({email}).
+              Signed in with Google ({email}).
             </p>
             <button
               type="button"

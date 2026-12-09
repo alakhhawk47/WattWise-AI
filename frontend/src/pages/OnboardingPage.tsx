@@ -356,7 +356,7 @@ export function OnboardingPage() {
 
           <div className="flex flex-col gap-sm pt-md border-t border-border">
             <p className="font-body text-body-sm text-on-surface-muted">
-              Verified BDG1 reference baselines · Ready for CSV and manual campus metering.
+              Set up your campus workspace to monitor consumption and track efficiency.
             </p>
             <button
               type="button"
@@ -595,7 +595,7 @@ export function OnboardingPage() {
                   Campus Configuration
                 </h2>
                 <p className="font-body text-body-md text-on-surface-muted">
-                  Save your campus metadata to PostgreSQL before adding classrooms.
+                  Save your campus details before setting up classrooms.
                 </p>
               </div>
 
@@ -830,8 +830,8 @@ export function OnboardingPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="font-body text-body-sm text-on-surface-muted">Metering Mode</p>
-                  <p className="font-title text-title-md text-efficient mt-1">CSV &amp; Manual Ready</p>
+                  <p className="font-body text-body-sm text-on-surface-muted">Workspace Status</p>
+                  <p className="font-title text-title-md text-efficient mt-1">Ready</p>
                 </div>
               </div>
 

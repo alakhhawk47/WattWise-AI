@@ -54,16 +54,16 @@ export function RecommendationsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
         <div>
           <h1 className="font-display text-headline-md md:text-headline-lg-mobile text-on-surface">
-            Statistical Insights & Recommendations
+            Recommendations
           </h1>
           <p className="font-body text-body-md text-on-surface-muted mt-xs">
-            Rule-based observations derived from Median + IQR thresholds and logged occupancy
-            overlaps ({dataMode === "reference" ? "Reference Dataset BDG1" : college?.institution_name || "My Campus"}).
+            Practical energy-saving recommendations based on measured usage and occupancy patterns (
+            {dataMode === "reference" ? "Explore Demo" : college?.institution_name || "My Campus"}).
           </p>
         </div>
 
         <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm w-fit">
-          Explainable Statistical Rules · No ML Claims
+          Usage &amp; Schedule Analysis
         </span>
       </div>
 
@@ -96,12 +96,12 @@ export function RecommendationsPage() {
       {filtered.length === 0 ? (
         <section className="rounded-lg border border-dashed border-border bg-surface-card p-2xl text-center space-y-sm">
           <p className="font-display text-headline-md text-on-surface">
-            No statistical recommendations yet
+            No recommendations yet
           </p>
           <p className="font-body text-body-md text-on-surface-muted max-w-md mx-auto">
             {dataMode === "campus"
-              ? "Import CSV readings or log manual meter intervals (minimum 7 samples per local hour) to generate Median + IQR recommendations."
-              : "Switch tabs or select another Reference Dataset building to inspect anomalies."}
+              ? "Add meter readings and occupancy logs on your Dashboard to receive targeted energy-saving suggestions."
+              : "Switch buildings or view another Explore Demo building to review its recommendations."}
           </p>
           <Link
             to="/dashboard"
@@ -130,7 +130,7 @@ export function RecommendationsPage() {
                 <div className="flex flex-col gap-sm">
                   <div className="flex flex-wrap items-center justify-between gap-sm">
                     <span className="px-sm py-xs rounded-full bg-pale-sky border border-border font-label text-label-md text-on-surface">
-                      Statistical Analysis
+                      Energy Insight
                     </span>
                     <span className={cn("px-sm py-xs rounded-full font-label text-label-sm", priorityBadge.cls)}>
                       {priorityBadge.label}

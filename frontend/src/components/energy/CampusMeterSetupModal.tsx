@@ -110,10 +110,10 @@ export function CampusMeterSetupModal({
             </div>
             <div>
               <h2 className="font-display text-headline-sm text-on-surface">
-                Add Campus Meter
+                Add Electricity Meter
               </h2>
               <p className="text-body-sm text-on-surface-muted">
-                Register an electricity sub-meter with fixed measurement type & local timezone.
+                Set up a building or classroom meter with its measurement unit and local timezone.
               </p>
             </div>
           </div>

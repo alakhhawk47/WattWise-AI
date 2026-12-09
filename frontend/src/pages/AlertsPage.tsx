@@ -51,13 +51,13 @@ export function AlertsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
         <div>
           <h1 className="font-display text-headline-md md:text-headline-lg-mobile text-on-surface">
-            Statistical Anomaly Alerts
+            Energy Alerts
           </h1>
           <p className="font-body text-body-md text-on-surface-muted mt-xs">
-            Explainable Q3 + 1.5×IQR threshold alerts in{" "}
+            Unusual energy spikes detected in{" "}
             {dataMode === "reference"
-              ? `Reference Dataset Mode (${activeAnalysis?.buildingName || "BDG1"})`
-              : `My Campus Mode (${college?.institution_name || "Your Campus"})`}
+              ? `Explore Demo (${activeAnalysis?.buildingName || "Sample Building"})`
+              : college?.institution_name || "My Campus"}
             .
           </p>
         </div>
@@ -77,19 +77,19 @@ export function AlertsPage() {
       {/* Summary Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
         <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Total Flags</p>
+          <p className="font-label text-label-md text-on-surface-muted">Total Alerts</p>
           <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
             {counts.total}
           </p>
         </div>
         <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Critical Outliers</p>
+          <p className="font-label text-label-md text-on-surface-muted">Critical Alerts</p>
           <p className="font-display text-headline-md text-on-danger-container tabular-nums mt-xs">
             {counts.critical}
           </p>
         </div>
         <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">IQR Warnings</p>
+          <p className="font-label text-label-md text-on-surface-muted">Warnings</p>
           <p className="font-display text-headline-md text-on-warning-container tabular-nums mt-xs">
             {counts.warning}
           </p>
@@ -115,7 +115,7 @@ export function AlertsPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search alerts or mathematical explanations..."
+            placeholder="Search alerts..."
             className="w-full pl-9 pr-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border text-body-md text-on-surface"
           />
         </div>
@@ -151,8 +151,8 @@ export function AlertsPage() {
             <p className="font-display text-headline-sm text-on-surface">No alerts recorded</p>
             <p className="font-body text-body-md text-on-surface-muted">
               {dataMode === "campus"
-                ? "No readings have triggered Median + 1.5×IQR alerts in My Campus Mode yet."
-                : "No alerts match your current severity/status filter."}
+                ? "No unusual energy spikes detected in My Campus yet."
+                : "No alerts match your current filter."}
             </p>
           </div>
         ) : (
@@ -160,9 +160,9 @@ export function AlertsPage() {
             <thead>
               <tr className="border-b border-border bg-surface text-on-surface">
                 <th className="px-md py-sm font-label text-label-md">Building / Space</th>
-                <th className="px-md py-sm font-label text-label-md">Flag & Mathematical Reason</th>
+                <th className="px-md py-sm font-label text-label-md">Alert &amp; Details</th>
                 <th className="px-md py-sm font-label text-label-md">Severity</th>
-                <th className="px-md py-sm font-label text-label-md">Timestamp (UTC)</th>
+                <th className="px-md py-sm font-label text-label-md">Time (UTC)</th>
                 <th className="px-md py-sm font-label text-label-md">Status</th>
                 <th className="px-md py-sm font-label text-label-md">Action</th>
               </tr>

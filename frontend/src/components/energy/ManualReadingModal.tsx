@@ -116,10 +116,10 @@ export function ManualReadingModal({
             </div>
             <div>
               <h2 className="font-display text-headline-sm text-on-surface">
-                Enter Manual Meter Reading
+                Enter Meter Reading
               </h2>
               <p className="text-body-sm text-on-surface-muted">
-                Recorded with source_type=&ldquo;manual_entry&rdquo; and full provenance metadata.
+                Add an electricity meter reading for your building or classroom.
               </p>
             </div>
           </div>
@@ -165,8 +165,7 @@ export function ManualReadingModal({
 
             {selectedMeter && (
               <div className="rounded-md bg-pale-sky/70 border border-border px-md py-sm text-body-sm text-on-surface-muted">
-                Unit locked to <strong className="text-on-surface">{selectedMeter.unit}</strong> (
-                {selectedMeter.measurementType}) · Timezone:{" "}
+                Unit: <strong className="text-on-surface">{selectedMeter.unit}</strong> · Timezone:{" "}
                 <strong className="text-on-surface">{selectedMeter.timezone}</strong>
               </div>
             )}

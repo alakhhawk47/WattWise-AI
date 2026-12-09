@@ -148,8 +148,8 @@ export function LoginPage() {
 
           <div className="rounded-lg bg-surface border border-border p-md">
             <p className="font-body text-body-sm text-on-surface-muted leading-relaxed">
-              Authenticated via Supabase Google OAuth. New administrators are guided through
-              institution setup; returning institutions load straight into their dashboard.
+              Sign in with Google to configure your institution, add classrooms and meters, or
+              explore sample campus energy data.
             </p>
           </div>
 
@@ -157,7 +157,7 @@ export function LoginPage() {
             <Link to="/" className="text-primary font-medium hover:underline">
               ← Back to Overview
             </Link>
-            <span>BDG1 Reference + CSV Metering Ready</span>
+            <span>Campus Energy Workspace</span>
           </div>
         </section>
       </main>

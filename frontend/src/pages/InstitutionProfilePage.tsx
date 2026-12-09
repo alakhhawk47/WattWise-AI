@@ -99,7 +99,7 @@ export function InstitutionProfilePage() {
       window.setTimeout(() => setSavedBanner(false), 4500);
       showToast({
         title: "Institution Updated",
-        message: `${updated.institution_name} details saved to Supabase.`,
+        message: `${updated.institution_name} details saved.`,
         type: "success",
       });
     } catch (err) {

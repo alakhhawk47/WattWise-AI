@@ -27,10 +27,10 @@ function getRoutePageTitle(pathname: string): string {
   if (pathname === "/institution") return "Institution Profile";
   if (pathname === "/classrooms") return "Classroom Management";
   if (pathname.startsWith("/classrooms/")) return "Classroom Detail";
-  if (pathname === "/analytics") return "Energy Analytics";
-  if (pathname === "/recommendations") return "AI Recommendations";
-  if (pathname === "/alerts") return "Energy Alerts";
-  if (pathname === "/reports") return "Reports & Sustainability";
+  if (pathname === "/analytics") return "Analytics";
+  if (pathname === "/recommendations") return "Recommendations";
+  if (pathname === "/alerts") return "Alerts";
+  if (pathname === "/reports") return "Reports";
   if (pathname === "/settings") return "Settings";
   return "WattWise AI";
 }
@@ -170,7 +170,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
         <button
           type="button"
           onClick={() => setDataMode(dataMode === "campus" ? "reference" : "campus")}
-          title="Switch between My Campus Mode and Reference Dataset (BDG1)"
+          title="Switch between My Campus and Explore Demo"
           className={cn(
             "hidden lg:inline-flex items-center gap-xs px-sm py-xs rounded-full border font-label text-[11px] transition-colors shrink-0",
             dataMode === "reference"
@@ -178,7 +178,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
               : "bg-efficient-container border-efficient/30 text-on-efficient-container"
           )}
         >
-          {dataMode === "reference" ? "Reference: BDG1" : "Mode: My Campus"}
+          {dataMode === "reference" ? "Explore Demo" : "My Campus"}
         </button>
       </div>
 

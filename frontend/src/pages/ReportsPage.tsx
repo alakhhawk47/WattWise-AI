@@ -75,7 +75,7 @@ function generateReportPDF(
   doc.setTextColor(82, 110, 128);
   doc.text(`Institution: ${college.institution_name}`, 15, yPos + 4);
   doc.text(
-    `Data Mode: ${dataMode === "reference" ? "Reference Dataset Mode (BDG1 Historical Measured)" : "My Campus Mode (Institutional Records)"}`,
+    `View: ${dataMode === "reference" ? "Explore Demo (Historical Sample Dataset - BDG1)" : "My Campus (Institutional Meter Records)"}`,
     15,
     yPos + 10
   );
@@ -103,7 +103,7 @@ function generateReportPDF(
   doc.setTextColor(82, 110, 128);
   doc.text("Metric", 20, yPos + 1);
   doc.text("Value", 110, yPos + 1);
-  doc.text("Provenance / Scope", 150, yPos + 1);
+  doc.text("Notes / Scope", 150, yPos + 1);
   yPos += 10;
 
   const metrics = [
@@ -161,7 +161,7 @@ function generateReportPDF(
     {
       metric: "Configured Campus Classrooms",
       value: String(classrooms.length),
-      status: "Supabase RLS",
+      status: "Active Workspace",
     },
   ];
 
@@ -207,7 +207,7 @@ function generateReportPDF(
   doc.line(15, footerY - 5, pageWidth - 15, footerY - 5);
   doc.setFontSize(8);
   doc.setTextColor(120, 151, 169);
-  doc.text(`WattWise AI — ${college.institution_name} (No ML/Fake Sensor Claims)`, 15, footerY);
+  doc.text(`WattWise AI — ${college.institution_name}`, 15, footerY);
   doc.text("Page 1 of 1", pageWidth - 32, footerY);
 
   return doc.output("blob");
@@ -372,11 +372,11 @@ export function ReportsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
         <div>
           <h1 className="font-display text-headline-md md:text-headline-lg-mobile text-on-surface">
-            Reports & Sustainability
+            Reports
           </h1>
           <p className="font-body text-body-md text-on-surface-muted mt-xs">
-            Export provenance-verified PDF reports for {college?.institution_name || "your campus"}{" "}
-            (Active mode: {dataMode === "reference" ? "Reference Dataset BDG1" : "My Campus"}).
+            Download PDF energy reports for {college?.institution_name || "your campus"}{" "}
+            ({dataMode === "reference" ? "Explore Demo" : "My Campus"}).
           </p>
         </div>
 
@@ -442,7 +442,7 @@ export function ReportsPage() {
         <section className="rounded-lg border border-dashed border-border bg-surface-card p-2xl text-center space-y-sm">
           <p className="font-display text-headline-sm text-on-surface">No reports available</p>
           <p className="font-body text-body-md text-on-surface-muted">
-            Click &ldquo;Generate New Report&rdquo; to create a PDF summary with exact data provenance.
+            Click &ldquo;Generate New Report&rdquo; to export a PDF summary of your energy usage.
           </p>
         </section>
       ) : (
@@ -479,8 +479,8 @@ export function ReportsPage() {
                     {report.description}
                   </p>
                   <p className="font-body text-body-sm text-on-surface-muted">
-                    Mode: {dataMode === "reference" ? "Reference BDG1" : "My Campus"} ·{" "}
-                    {activeAnalysis?.totalReadings ?? 0} verified readings
+                    {dataMode === "reference" ? "Explore Demo" : "My Campus"} ·{" "}
+                    {activeAnalysis?.totalReadings ?? 0} readings
                   </p>
                 </div>
 
@@ -548,10 +548,10 @@ export function ReportsPage() {
                 }
                 className="px-md py-sm min-h-[42px] rounded-[10px] bg-surface border border-border text-body-md text-on-surface"
               >
-                <option value="Weekly">Weekly Campus Consumption Breakdown</option>
-                <option value="Monthly">Monthly Sustainability Summary</option>
-                <option value="Carbon">Carbon &amp; Tariff Readiness Status</option>
-                <option value="Audit">Statistical Anomaly & Baseline Log</option>
+                <option value="Weekly">Weekly Consumption Summary</option>
+                <option value="Monthly">Monthly Energy &amp; Efficiency Summary</option>
+                <option value="Carbon">Sustainability &amp; Metering Summary</option>
+                <option value="Audit">Energy Audit &amp; Anomaly Log</option>
               </select>
             </label>
 

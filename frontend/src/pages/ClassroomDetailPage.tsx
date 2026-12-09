@@ -97,7 +97,7 @@ export function ClassroomDetailPage() {
       setIsEditOpen(false);
       showToast({
         title: "Classroom Updated",
-        message: `${updated.name} configuration updated in Supabase.`,
+        message: `${updated.name} configuration updated.`,
         type: "success",
       });
     } catch (err) {
@@ -142,10 +142,6 @@ export function ClassroomDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           Back to Classrooms
         </button>
-
-        <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-pale-sky border border-border font-label text-label-sm text-on-surface-muted">
-          Physical IoT Sensors: Not Connected
-        </span>
       </div>
 
       {/* Room Header */}
@@ -187,7 +183,7 @@ export function ClassroomDetailPage() {
           <p className="font-display text-headline-lg-mobile text-on-surface tabular-nums mt-xs">
             {classroom.hasOccupancyData
               ? `${classroom.occupancy} / ${classroom.capacity} seats`
-              : "Unavailable"}
+              : "Not logged yet"}
           </p>
           <p className="font-body text-body-sm text-on-surface-muted mt-xs">
             {roomOccLogs.length} timetable/headcount record(s)
@@ -294,7 +290,7 @@ export function ClassroomDetailPage() {
 
         <article className="lg:col-span-4 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
           <h2 className="font-display text-headline-sm text-on-surface">
-            Hardware & Fixtures
+            Room Fixtures
           </h2>
           <ul className="flex flex-col gap-sm">
             <li className="flex items-center justify-between p-sm rounded-md bg-surface border border-border">
@@ -317,8 +313,7 @@ export function ClassroomDetailPage() {
             )}
           </ul>
           <p className="font-body text-body-sm text-on-surface-muted mt-auto">
-            Live relay actuator controls are disabled because no physical ESP32 controller is
-            connected to {classroom.name}.
+            Configured room equipment and estimated fixture load.
           </p>
         </article>
       </section>
@@ -328,10 +323,10 @@ export function ClassroomDetailPage() {
         <div className="p-lg border-b border-border flex items-center justify-between">
           <div>
             <h2 className="font-display text-headline-sm text-on-surface">
-              Logged Occupancy & Timetable Intervals
+              Logged Occupancy & Schedules
             </h2>
             <p className="font-body text-body-sm text-on-surface-muted">
-              Stored independently of meter readings and matched strictly by timestamp overlap.
+              Track class schedules and unoccupied periods to measure idle energy usage.
             </p>
           </div>
           <button
@@ -345,8 +340,8 @@ export function ClassroomDetailPage() {
 
         {roomOccLogs.length === 0 ? (
           <div className="p-lg text-center font-body text-body-md text-on-surface-muted">
-            No occupancy logs recorded for {classroom.name}. Idle energy metrics remain unavailable
-            until overlapping logs are added.
+            No occupancy logs recorded for {classroom.name} yet. Log class or vacant windows to
+            measure unoccupied usage.
           </div>
         ) : (
           <div className="overflow-x-auto">

@@ -251,7 +251,7 @@ export function LandingPage() {
                 </div>
 
                 <p className="font-body text-body-sm text-mist-blue">
-                  Verified BDG1 historical reference data · CSV &amp; manual campus metering
+                  Campus energy insights · Explore sample buildings or track your own meters
                 </p>
               </div>
 
@@ -263,7 +263,7 @@ export function LandingPage() {
                       Live Preview
                     </span>
                     <span className="px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
-                      UI Layout Sample
+                      Sample Overview
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-md">
@@ -427,7 +427,7 @@ export function LandingPage() {
                           Campus Energy Overview
                         </h3>
                         <p className="font-body text-body-sm text-on-surface-muted">
-                          Illustrative Interface Preview · Sign in for BDG1 &amp; Campus Data
+                          Example Campus Energy Overview
                         </p>
                       </div>
                       <span className="px-sm py-xs rounded-full bg-efficient-container text-on-efficient-container font-label text-label-sm">
@@ -519,9 +519,9 @@ export function LandingPage() {
                     <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">27%</p>
                   </div>
                   <div className="p-md rounded-lg bg-surface border border-border">
-                    <p className="font-body text-body-sm text-on-surface-muted">Baseline Method</p>
+                    <p className="font-body text-body-sm text-on-surface-muted">Anomaly Detection</p>
                     <p className="font-display text-headline-md text-efficient tabular-nums mt-xs">
-                      Median + IQR
+                      Explainable
                     </p>
                   </div>
                 </div>
@@ -545,8 +545,8 @@ export function LandingPage() {
               <span className="font-display text-headline-lg text-terracotta-deep tabular-nums">02</span>
               <h3 className="font-title text-title-lg text-on-surface">Monitor</h3>
               <p className="font-body text-body-md text-on-surface-muted">
-                Compare against measured BDG1 academic benchmarks or import CSV and manual meter
-                readings for your own classrooms.
+                Explore preloaded sample buildings or upload manual and spreadsheet meter readings
+                for your own campus.
               </p>
             </div>
             <div className="flex flex-col gap-sm">
@@ -653,33 +653,33 @@ export function LandingPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg">
               <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
-                <p className="font-label text-label-md text-on-surface-muted">Reference Benchmarks</p>
+                <p className="font-label text-label-md text-on-surface-muted">Sample Buildings</p>
                 <p className="font-display text-headline-lg text-on-surface tabular-nums mt-xs">
-                  52,544 hrs
+                  6 Campuses
                 </p>
                 <p className="font-body text-body-sm text-on-surface-muted mt-xs">
-                  Verified BDG1 academic records
-                </p>
-              </div>
-              <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
-                <p className="font-body text-body-sm text-on-surface-muted">Outlier Detection</p>
-                <p className="font-display text-headline-lg text-efficient tabular-nums mt-xs">1.5×IQR</p>
-                <p className="font-body text-body-sm text-on-surface-muted mt-xs">
-                  Transparent statistical bounds
+                  Full-year hourly demo dataset
                 </p>
               </div>
               <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
-                <p className="font-body text-body-sm text-on-surface-muted">Data Provenance</p>
-                <p className="font-display text-headline-lg text-efficient tabular-nums mt-xs">Strict</p>
+                <p className="font-body text-body-sm text-on-surface-muted">Spike Detection</p>
+                <p className="font-display text-headline-lg text-efficient tabular-nums mt-xs">Clear</p>
                 <p className="font-body text-body-sm text-on-surface-muted mt-xs">
-                  Zero fabricated readings
+                  Transparent hourly baselines
                 </p>
               </div>
               <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
-                <p className="font-body text-body-sm text-on-surface-muted">Campus Isolation</p>
-                <p className="font-display text-headline-lg text-on-surface tabular-nums mt-xs">RLS</p>
+                <p className="font-body text-body-sm text-on-surface-muted">Campus Metering</p>
+                <p className="font-display text-headline-lg text-efficient tabular-nums mt-xs">CSV &amp; Log</p>
                 <p className="font-body text-body-sm text-on-surface-muted mt-xs">
-                  Multi-institution PostgreSQL security
+                  Add real institutional readings
+                </p>
+              </div>
+              <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
+                <p className="font-body text-body-sm text-on-surface-muted">Workspace Privacy</p>
+                <p className="font-display text-headline-lg text-on-surface tabular-nums mt-xs">Isolated</p>
+                <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+                  Dedicated space per institution
                 </p>
               </div>
             </div>
@@ -698,9 +698,8 @@ export function LandingPage() {
             Designed to Make Energy Intelligence More Accessible.
           </h2>
           <p className="font-body text-body-lg text-on-surface-muted max-w-prose">
-            WattWise AI brings campus information, classroom-level monitoring, and actionable energy
-            insights together in one intuitive experience—prepared for seamless future ESP32
-            hardware integration.
+            WattWise AI brings your buildings, classrooms, electricity meters, and consumption
+            insights together in one intuitive campus workspace.
           </p>
         </section>
 
@@ -764,15 +763,15 @@ export function LandingPage() {
               <p className="font-label text-label-sm uppercase tracking-wider text-mist-blue mb-xs">
                 Platform Status
               </p>
-              <span>BDG1 Reference Benchmarks</span>
-              <span>Supabase Multi-User RLS</span>
-              <span>Manual &amp; CSV Campus Metering</span>
+              <span>Explore Demo Included</span>
+              <span>Private Campus Workspaces</span>
+              <span>CSV &amp; Manual Metering</span>
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm font-body text-body-sm text-mist-blue">
             <span>© {new Date().getFullYear()} WattWise AI. All rights reserved.</span>
-            <span>Measured Data &amp; Statistical Baselines · Built for React, TypeScript &amp; Supabase</span>
+            <span>Campus Energy Management Platform</span>
           </div>
         </div>
       </footer>

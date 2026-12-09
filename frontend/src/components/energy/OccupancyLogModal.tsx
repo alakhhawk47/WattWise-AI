@@ -132,10 +132,10 @@ export function OccupancyLogModal({
             </div>
             <div>
               <h2 className="font-display text-headline-sm text-on-surface">
-                Log Timetable / Occupancy
+                Log Occupancy or Schedule
               </h2>
               <p className="text-body-sm text-on-surface-muted">
-                Stored separately from meter readings; aligned by interval overlap for idle energy.
+                Record occupied or vacant hours to measure unoccupied energy use.
               </p>
             </div>
           </div>
