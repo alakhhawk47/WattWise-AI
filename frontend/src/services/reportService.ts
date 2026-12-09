@@ -62,7 +62,7 @@ export const reportService = {
     const titleMap: Record<"Weekly" | "Monthly" | "Carbon" | "Audit", string> = {
       Weekly: `${institutionName} — Weekly Energy Consumption Report`,
       Monthly: `${institutionName} — Monthly Sustainability & Efficiency Summary`,
-      Carbon: `${institutionName} — Campus Carbon Offset & Emissions Report`,
+      Carbon: `${institutionName} — Emissions & Tariff Readiness Report`,
       Audit: `${institutionName} — Classroom Energy Audit & Anomaly Log`,
     };
 

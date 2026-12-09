@@ -251,7 +251,7 @@ export function LandingPage() {
                 </div>
 
                 <p className="font-body text-body-sm text-mist-blue">
-                  Simulated IoT telemetry active · ESP32 hardware integration coming soon
+                  Verified BDG1 historical reference data · CSV &amp; manual campus metering
                 </p>
               </div>
 
@@ -263,7 +263,7 @@ export function LandingPage() {
                       Live Preview
                     </span>
                     <span className="px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
-                      Demo Telemetry
+                      UI Layout Sample
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-md">
@@ -427,7 +427,7 @@ export function LandingPage() {
                           Campus Energy Overview
                         </h3>
                         <p className="font-body text-body-sm text-on-surface-muted">
-                          Illustrative Preview · Simulated Telemetry
+                          Illustrative Interface Preview · Sign in for BDG1 &amp; Campus Data
                         </p>
                       </div>
                       <span className="px-sm py-xs rounded-full bg-efficient-container text-on-efficient-container font-label text-label-sm">
@@ -519,9 +519,9 @@ export function LandingPage() {
                     <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">27%</p>
                   </div>
                   <div className="p-md rounded-lg bg-surface border border-border">
-                    <p className="font-body text-body-sm text-on-surface-muted">Estimated CO₂ Impact</p>
+                    <p className="font-body text-body-sm text-on-surface-muted">Baseline Method</p>
                     <p className="font-display text-headline-md text-efficient tabular-nums mt-xs">
-                      0.92 tonnes
+                      Median + IQR
                     </p>
                   </div>
                 </div>
@@ -545,8 +545,8 @@ export function LandingPage() {
               <span className="font-display text-headline-lg text-terracotta-deep tabular-nums">02</span>
               <h3 className="font-title text-title-lg text-on-surface">Monitor</h3>
               <p className="font-body text-body-md text-on-surface-muted">
-                Understand energy consumption and occupancy through simulated classroom-level
-                telemetry synced to your profile.
+                Compare against measured BDG1 academic benchmarks or import CSV and manual meter
+                readings for your own classrooms.
               </p>
             </div>
             <div className="flex flex-col gap-sm">
@@ -653,33 +653,33 @@ export function LandingPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg">
               <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
-                <p className="font-label text-label-md text-on-surface-muted">Electricity Consumption</p>
+                <p className="font-label text-label-md text-on-surface-muted">Reference Benchmarks</p>
                 <p className="font-display text-headline-lg text-on-surface tabular-nums mt-xs">
-                  1,284 kWh
+                  52,544 hrs
                 </p>
                 <p className="font-body text-body-sm text-on-surface-muted mt-xs">
-                  Simulated monthly baseline
-                </p>
-              </div>
-              <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
-                <p className="font-body text-body-sm text-on-surface-muted">Saving Opportunity</p>
-                <p className="font-display text-headline-lg text-efficient tabular-nums mt-xs">18%</p>
-                <p className="font-body text-body-sm text-on-surface-muted mt-xs">
-                  Illustrative efficiency potential
+                  Verified BDG1 academic records
                 </p>
               </div>
               <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
-                <p className="font-body text-body-sm text-on-surface-muted">Estimated Carbon Impact</p>
-                <p className="font-display text-headline-lg text-efficient tabular-nums mt-xs">0.92 t</p>
+                <p className="font-body text-body-sm text-on-surface-muted">Outlier Detection</p>
+                <p className="font-display text-headline-lg text-efficient tabular-nums mt-xs">1.5×IQR</p>
                 <p className="font-body text-body-sm text-on-surface-muted mt-xs">
-                  Illustrative CO₂ estimate
+                  Transparent statistical bounds
                 </p>
               </div>
               <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
-                <p className="font-body text-body-sm text-on-surface-muted">Campus Efficiency</p>
-                <p className="font-display text-headline-lg text-on-surface tabular-nums mt-xs">68%</p>
+                <p className="font-body text-body-sm text-on-surface-muted">Data Provenance</p>
+                <p className="font-display text-headline-lg text-efficient tabular-nums mt-xs">Strict</p>
                 <p className="font-body text-body-sm text-on-surface-muted mt-xs">
-                  Classroom occupancy alignment
+                  Zero fabricated readings
+                </p>
+              </div>
+              <div className="bg-surface-card/95 text-on-surface rounded-xl p-lg border border-border">
+                <p className="font-body text-body-sm text-on-surface-muted">Campus Isolation</p>
+                <p className="font-display text-headline-lg text-on-surface tabular-nums mt-xs">RLS</p>
+                <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+                  Multi-institution PostgreSQL security
                 </p>
               </div>
             </div>
@@ -764,15 +764,15 @@ export function LandingPage() {
               <p className="font-label text-label-sm uppercase tracking-wider text-mist-blue mb-xs">
                 Platform Status
               </p>
-              <span>Simulated IoT Sensor Stream</span>
+              <span>BDG1 Reference Benchmarks</span>
               <span>Supabase Multi-User RLS</span>
-              <span>ESP32 Hardware Roadmap</span>
+              <span>Manual &amp; CSV Campus Metering</span>
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm font-body text-body-sm text-mist-blue">
             <span>© {new Date().getFullYear()} WattWise AI. All rights reserved.</span>
-            <span>Simulated IoT Environment · Built for React, TypeScript & Supabase</span>
+            <span>Measured Data &amp; Statistical Baselines · Built for React, TypeScript &amp; Supabase</span>
           </div>
         </div>
       </footer>

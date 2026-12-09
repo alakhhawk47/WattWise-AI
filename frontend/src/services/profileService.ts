@@ -52,24 +52,27 @@ export const profileService = {
       if (!existing) {
         const { data, error } = await supabase
           .from("profiles")
-          .insert({
-            id: user.id,
-            full_name: metadataName,
-            email: userEmail,
-            avatar_url: metadataAvatar,
-            college_id: null,
-            onboarding_completed: false,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          })
+          .upsert(
+            {
+              id: user.id,
+              full_name: metadataName,
+              email: userEmail,
+              avatar_url: metadataAvatar,
+              college_id: null,
+              onboarding_completed: false,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "id", ignoreDuplicates: true }
+          )
           .select("*")
-          .single();
+          .maybeSingle();
 
         if (error) {
-          console.warn("⚠️ Profile creation insert notice:", error.message);
-          return null;
+          console.warn("⚠️ Profile creation upsert notice:", error.message);
+          return await this.getProfile(user.id);
         }
-        return data as Profile;
+        return (data as Profile | null) || (await this.getProfile(user.id));
       }
 
       const needsSync =

@@ -1,493 +1,405 @@
-import { useState, useMemo } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
   AreaChart,
   Area,
   BarChart,
   Bar,
-  PieChart,
-  Pie,
-  Cell,
-  ScatterChart,
-  Scatter,
-  ZAxis,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
 } from "recharts";
+import { Building2, Database } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useApp } from "@/context/AppContext";
-import { computeAnalyticsFromClassrooms } from "@/services/campusAnalyticsService";
 import { cn } from "@/lib/utils";
 
-const LOAD_COLORS = ["#263B4A", "#7897A9", "#B77B69"];
+function formatZonedShort(iso?: string | null, timeZone = "UTC"): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  try {
+    return d.toLocaleString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone,
+    });
+  } catch {
+    return d.toISOString();
+  }
+}
 
 export function AnalyticsPage() {
   const { college } = useAuth();
-  const { classrooms, chartData } = useApp();
-  const navigate = useNavigate();
+  const {
+    dataMode,
+    setDataMode,
+    referenceSources,
+    referenceMeters,
+    selectedReferenceMeterId,
+    setSelectedReferenceMeterId,
+    campusSources,
+    campusMeters,
+    selectedCampusMeterId,
+    setSelectedCampusMeterId,
+    activeAnalysis,
+    isLoadingReference,
+  } = useApp();
 
-  const [daysFilter, setDaysFilter] = useState<"7" | "30" | "90">("30");
-  const [buildingFilter, setBuildingFilter] = useState<string>("all");
-  const [roomFilter, setRoomFilter] = useState<string>("all");
-  const [compareMode, setCompareMode] = useState<"previous" | "baseline">("previous");
+  const [showHoursTable, setShowHoursTable] = useState(true);
 
-  const buildings = useMemo(() => {
-    const set = new Set<string>();
-    classrooms.forEach((c) => {
-      if (c.building?.trim()) set.add(c.building.trim());
-    });
-    return Array.from(set).sort();
-  }, [classrooms]);
+  const activeMeters = dataMode === "reference" ? referenceMeters : campusMeters;
+  const selectedMeterId =
+    dataMode === "reference" ? selectedReferenceMeterId : selectedCampusMeterId;
+  const setSelectedMeterId =
+    dataMode === "reference" ? setSelectedReferenceMeterId : setSelectedCampusMeterId;
+  const activeMeter = activeMeters.find((m) => m.id === selectedMeterId) || null;
+  const activeSource =
+    dataMode === "reference" ? referenceSources[0] || null : campusSources[0] || null;
+  const metaExtra = (activeMeter?.metadata || {}) as Record<string, unknown>;
+  const activeTimezone = activeMeter?.timezone || "UTC";
+  const verifiedStart =
+    activeAnalysis?.periodStart ||
+    (typeof metaExtra.first_timestamp_utc === "string"
+      ? metaExtra.first_timestamp_utc
+      : typeof metaExtra.period_start === "string"
+        ? metaExtra.period_start
+        : null);
+  const verifiedEnd =
+    activeAnalysis?.periodEnd ||
+    (typeof metaExtra.last_timestamp_utc === "string"
+      ? metaExtra.last_timestamp_utc
+      : typeof metaExtra.period_end === "string"
+        ? metaExtra.period_end
+        : null);
 
-  const scopedClassrooms = useMemo(() => {
-    return classrooms.filter((room) => {
-      const okBuilding = buildingFilter === "all" || room.building === buildingFilter;
-      const okRoom = roomFilter === "all" || room.id === roomFilter;
-      return okBuilding && okRoom;
-    });
-  }, [classrooms, buildingFilter, roomFilter]);
+  const hourlyData = (activeAnalysis?.baselineByHour || []).map((b) => ({
+    hour: b.hourLabel,
+    q1: b.q1,
+    median: b.median,
+    q3: b.q3,
+    upperFence: b.upperFence,
+    samples: b.sampleCount,
+  }));
 
-  const analytics = useMemo(
-    () => computeAnalyticsFromClassrooms(scopedClassrooms),
-    [scopedClassrooms]
-  );
-
-  const horizonScale = daysFilter === "7" ? 7 : daysFilter === "90" ? 90 : 30;
-
-  const kpiSummary = useMemo(() => {
-    const totalKw = scopedClassrooms.reduce((s, r) => s + r.currentPower, 0);
-    const expectedKw = scopedClassrooms.reduce((s, r) => s + r.expectedPower, 0);
-    const avgDailyKwh = Math.round(totalKw * 6.5 * 10) / 10;
-    const totalPeriodKwh = Math.round(avgDailyKwh * (horizonScale / 7));
-    const peakKwh = Math.round(analytics.peakPower * 6.5 * 10) / 10;
-    const estSavingsKwh = Math.max(
-      0,
-      Math.round(Math.max(totalKw - expectedKw, totalKw * 0.14) * 6.5 * (horizonScale / 7))
-    );
-    const estCarbonTonnes = Math.round(((totalPeriodKwh * 0.82) / 1000) * 100) / 100;
-    return {
-      totalPeriodKwh,
-      avgDailyKwh,
-      peakKwh,
-      estSavingsKwh,
-      estCarbonTonnes,
-    };
-  }, [scopedClassrooms, analytics.peakPower, horizonScale]);
-
-  const sortedRooms = useMemo(() => {
-    return [...scopedClassrooms].sort((a, b) => b.currentPower - a.currentPower);
-  }, [scopedClassrooms]);
-
-  const maxRoomKwh = Math.max(
-    1,
-    ...(sortedRooms.map((r) => Math.round(r.currentPower * 6.5 * 10) / 10))
-  );
-
-  // Trend series derived from dynamic scoped classroom load & global daily pattern
-  const trendSeries = useMemo(() => {
-    const base = chartData.dailyEnergy;
-    const roomScale =
-      classrooms.length > 0 ? Math.max(0.2, scopedClassrooms.length / classrooms.length) : 1;
-    const labels = ["Wk 1", "Wk 2", "Wk 3", "Wk 4", "Wk 5", "Wk 6"];
-    return labels.map((label, idx) => {
-      const point = base[idx % Math.max(base.length, 1)] || { actual: 18, predicted: 15 };
-      const mult = (horizonScale / 30) * 8.5 * roomScale;
-      return {
-        label,
-        current: Math.round(point.actual * mult),
-        comparison: Math.round(
-          point.predicted * mult * (compareMode === "previous" ? 1.06 : 0.92)
-        ),
-      };
-    });
-  }, [chartData.dailyEnergy, scopedClassrooms.length, classrooms.length, horizonScale, compareMode]);
-
-  // Energy distribution by load computed from equipment counts in scoped classrooms
-  const loadBreakdown = useMemo(() => {
-    const acUnits = scopedClassrooms.reduce((s, r) => s + r.acCount, 0);
-    const lightsFans = scopedClassrooms.reduce((s, r) => s + r.lightsCount + r.fansCount, 0);
-    const extraRooms = scopedClassrooms.filter((r) => Boolean(r.otherEquipment?.trim())).length;
-
-    const acWeight = Math.max(1, acUnits * 1.6);
-    const lfWeight = Math.max(1, lightsFans * 0.12);
-    const eqWeight = Math.max(1, extraRooms * 1.1 + scopedClassrooms.length * 0.4);
-    const sum = acWeight + lfWeight + eqWeight;
-
-    return [
-      { name: "HVAC / Cooling", value: Math.round((acWeight / sum) * 100) },
-      { name: "Lighting & Fans", value: Math.round((lfWeight / sum) * 100) },
-      {
-        name: "Lab & Other Equipment",
-        value: Math.max(5, 100 - Math.round((acWeight / sum) * 100) - Math.round((lfWeight / sum) * 100)),
-      },
-    ];
-  }, [scopedClassrooms]);
-
-  // Occupancy vs energy scatter data
-  const scatterData = useMemo(() => {
-    return scopedClassrooms.map((r) => ({
-      name: r.name,
-      occupancyPct: r.capacity > 0 ? Math.min(100, Math.round((r.occupancy / r.capacity) * 100)) : 0,
-      energyKwh: Math.round(r.currentPower * 6.5 * 10) / 10,
-      status: r.status,
-    }));
-  }, [scopedClassrooms]);
-
-  // Building comparison data
-  const buildingBars = useMemo(() => {
-    const map = new Map<string, number>();
-    scopedClassrooms.forEach((r) => {
-      const kwh = Math.round(r.currentPower * 6.5 * (horizonScale / 7));
-      map.set(r.building || "Main", (map.get(r.building || "Main") || 0) + kwh);
-    });
-    return Array.from(map.entries()).map(([building, kwh]) => ({ building, kwh }));
-  }, [scopedClassrooms, horizonScale]);
+  const dailyData = (activeAnalysis?.dailySeries || []).slice(-60);
 
   return (
     <div className="flex flex-col gap-lg animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+      {/* Header + Mode Switcher */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-md">
         <div>
           <h1 className="font-display text-headline-md md:text-headline-lg-mobile text-on-surface">
-            Energy Analytics
+            Statistical Energy Analytics
           </h1>
           <p className="font-body text-body-md text-on-surface-muted mt-xs">
-            Explore campus energy consumption patterns and trends ·{" "}
-            {college?.institution_name || "Your Institution"}
+            Explainable Historical Median + 1.5×IQR baseline for{" "}
+            {dataMode === "reference"
+              ? "Building Data Genome Project (BDG1)"
+              : college?.institution_name || "Your Campus"}
           </p>
         </div>
+
         <div className="flex flex-wrap items-center gap-sm">
-          <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-              sensors
-            </span>
-            Simulated Telemetry
-          </span>
+          <div className="inline-flex rounded-full bg-surface-card border border-border p-1">
+            <button
+              type="button"
+              onClick={() => setDataMode("campus")}
+              className={cn(
+                "inline-flex items-center gap-xs px-md py-1.5 rounded-full font-label text-label-md",
+                dataMode === "campus"
+                  ? "bg-primary text-on-primary"
+                  : "text-on-surface-muted hover:text-on-surface"
+              )}
+            >
+              <Building2 className="h-3.5 w-3.5" />
+              My Campus
+            </button>
+            <button
+              type="button"
+              onClick={() => setDataMode("reference")}
+              className={cn(
+                "inline-flex items-center gap-xs px-md py-1.5 rounded-full font-label text-label-md",
+                dataMode === "reference"
+                  ? "bg-primary text-on-primary"
+                  : "text-on-surface-muted hover:text-on-surface"
+              )}
+            >
+              <Database className="h-3.5 w-3.5" />
+              Reference (BDG1)
+            </button>
+          </div>
+
           <Link
             to="/reports"
-            className="px-md py-sm min-h-[40px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue transition-colors"
+            className="px-md py-sm min-h-[40px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue"
           >
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-              picture_as_pdf
-            </span>
-            Export Report
+            Export Report →
           </Link>
         </div>
       </div>
 
-      {classrooms.length === 0 ? (
-        <section className="rounded-lg border border-dashed border-border bg-surface-card p-2xl text-center flex flex-col items-center justify-center gap-md">
-          <div className="w-14 h-14 rounded-full bg-pale-sky border border-border flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
-              analytics
+      {/* Building / Meter & Measurement Type Guardrail Bar */}
+      <section className="bg-surface-card border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div className="flex flex-wrap items-center gap-sm">
+          <label className="flex items-center gap-xs">
+            <span className="font-label text-label-md text-on-surface-muted">
+              {dataMode === "reference" ? "Reference Building:" : "Campus Meter:"}
             </span>
+            <select
+              value={selectedMeterId || ""}
+              onChange={(e) => setSelectedMeterId(e.target.value)}
+              disabled={activeMeters.length === 0}
+              className="px-md py-xs min-h-[38px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
+            >
+              {activeMeters.length === 0 ? (
+                <option value="">No meters configured</option>
+              ) : (
+                activeMeters.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.buildingName} ({m.measurementType} · {m.unit})
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+
+          {activeMeter && (
+            <div className="flex flex-wrap items-center gap-xs">
+              <span className="px-sm py-xs rounded-full bg-pale-sky border border-border font-label text-label-sm text-on-surface">
+                {activeMeter.originalBuildingId || activeMeter.buildingName} · {activeTimezone} ·{" "}
+                {activeMeter.unit} ({activeMeter.measurementType})
+              </span>
+              <span className="px-sm py-xs rounded-full bg-surface border border-border font-label text-label-sm text-on-surface-muted">
+                Verified Period: {formatZonedShort(verifiedStart, activeTimezone)} –{" "}
+                {formatZonedShort(verifiedEnd, activeTimezone)}
+              </span>
+              {activeSource && (
+                <span className="px-sm py-xs rounded-full bg-surface border border-border font-label text-label-sm text-on-surface-muted">
+                  Source: {activeSource.sourceName}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {isLoadingReference && (
+          <span className="font-label text-label-sm text-primary">Loading hourly series...</span>
+        )}
+      </section>
+
+      {/* Empty State */}
+      {!activeAnalysis || activeAnalysis.totalReadings === 0 ? (
+        <section className="rounded-lg border border-dashed border-border bg-surface-card p-2xl text-center space-y-sm">
+          <h2 className="font-display text-headline-md text-on-surface">
+            No meter readings available for statistical analysis
+          </h2>
+          <p className="font-body text-body-md text-on-surface-muted max-w-lg mx-auto">
+            {dataMode === "campus"
+              ? "Import a CSV or enter manual meter readings on the Dashboard to build an hourly Median + IQR baseline for your campus."
+              : "Select a Reference Dataset building above."}
+          </p>
+          <div className="flex justify-center gap-sm pt-xs">
+            <Link
+              to="/dashboard"
+              className="px-lg py-sm rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue"
+            >
+              Go to Dashboard Data Tools
+            </Link>
+            {dataMode === "campus" && (
+              <button
+                type="button"
+                onClick={() => setDataMode("reference")}
+                className="px-lg py-sm rounded-[10px] border border-border font-label text-label-md text-on-surface hover:bg-pale-sky"
+              >
+                View Reference Dataset (BDG1)
+              </button>
+            )}
           </div>
-          <div className="max-w-md space-y-xs">
-            <h2 className="font-display text-headline-md text-on-surface">
-              No classrooms configured yet.
-            </h2>
-            <p className="font-body text-body-md text-on-surface-muted">
-              Add classrooms to generate consumption trends, load breakdowns, and building comparisons.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate("/classrooms")}
-            className="inline-flex items-center gap-xs px-lg py-sm min-h-[42px] rounded-[10px] bg-primary text-on-primary font-label text-label-lg hover:bg-slate-blue"
-          >
-            <Plus className="h-4 w-4" />
-            Add First Classroom
-          </button>
         </section>
       ) : (
         <>
-          {/* Filter Controls */}
-          <section className="bg-surface-card border border-border rounded-lg p-md flex flex-wrap items-center gap-sm">
-            <select
-              aria-label="Date range"
-              value={daysFilter}
-              onChange={(e) => setDaysFilter(e.target.value as "7" | "30" | "90")}
-              className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
-            >
-              <option value="30">Last 30 Days</option>
-              <option value="7">Last 7 Days</option>
-              <option value="90">Last Quarter</option>
-            </select>
-
-            <select
-              aria-label="Building filter"
-              value={buildingFilter}
-              onChange={(e) => {
-                setBuildingFilter(e.target.value);
-                setRoomFilter("all");
-              }}
-              className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
-            >
-              <option value="all">All Buildings</option>
-              {buildings.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Classroom filter"
-              value={roomFilter}
-              onChange={(e) => setRoomFilter(e.target.value)}
-              className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
-            >
-              <option value="all">All Classrooms</option>
-              {classrooms
-                .filter((c) => buildingFilter === "all" || c.building === buildingFilter)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </select>
-
-            <select
-              aria-label="Comparison period"
-              value={compareMode}
-              onChange={(e) => setCompareMode(e.target.value as "previous" | "baseline")}
-              className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
-            >
-              <option value="previous">Compare: Previous Period</option>
-              <option value="baseline">Compare: Baseline Target</option>
-            </select>
-          </section>
-
-          {/* 5 Analytics KPI Cards */}
+          {/* 5 Statistical Summary Cards */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md">
             <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-              <p className="font-label text-label-md text-on-surface-muted">Total Consumption</p>
+              <p className="font-label text-label-md text-on-surface-muted">
+                {activeAnalysis.totalConsumption !== null ? "Total Consumption" : "Average Value"}
+              </p>
               <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
-                {kpiSummary.totalPeriodKwh.toLocaleString()} kWh
+                {activeAnalysis.totalConsumption !== null
+                  ? `${activeAnalysis.totalConsumption.toLocaleString()} ${activeAnalysis.unit}`
+                  : `${activeAnalysis.averageValue} ${activeAnalysis.unit}`}
               </p>
             </div>
             <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-              <p className="font-label text-label-md text-on-surface-muted">Avg Daily</p>
+              <p className="font-label text-label-md text-on-surface-muted">Overall Median</p>
               <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
-                {kpiSummary.avgDailyKwh} kWh
+                {activeAnalysis.medianValue} {activeAnalysis.unit}
               </p>
             </div>
             <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-              <p className="font-label text-label-md text-on-surface-muted">Peak Consumption</p>
+              <p className="font-label text-label-md text-on-surface-muted">Peak Reading</p>
               <p className="font-display text-headline-md text-on-danger-container tabular-nums mt-xs">
-                {kpiSummary.peakKwh} kWh
+                {activeAnalysis.peakValue} {activeAnalysis.unit}
               </p>
             </div>
             <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-              <p className="font-label text-label-md text-on-surface-muted">Est. Energy Savings</p>
+              <p className="font-label text-label-md text-on-surface-muted">Verified Samples</p>
+              <p className="font-display text-headline-md text-primary tabular-nums mt-xs">
+                {activeAnalysis.totalReadings.toLocaleString()}
+              </p>
+              {typeof metaExtra.missing_pct === "number" && (
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  {metaExtra.missing_pct}% missing preserved
+                </p>
+              )}
+            </div>
+            <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+              <p className="font-label text-label-md text-on-surface-muted">
+                Vacant-Interval Energy (0 Occ.)
+              </p>
               <p className="font-display text-headline-md text-efficient tabular-nums mt-xs">
-                {kpiSummary.estSavingsKwh} kWh
+                {activeAnalysis.idleReport.available
+                  ? `${activeAnalysis.idleReport.idleEnergyTotal} ${activeAnalysis.idleReport.unit}`
+                  : "Unavailable"}
               </p>
-            </div>
-            <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-              <p className="font-label text-label-md text-on-surface-muted">Est. Carbon Impact</p>
-              <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
-                {kpiSummary.estCarbonTonnes} t CO₂
+              <p className="font-body text-body-sm text-on-surface-muted">
+                {activeAnalysis.idleReport.available
+                  ? `${activeAnalysis.idleReport.vacantIntervalsCount} logged vacant (0-occupant) hrs · low-occupancy not modeled`
+                  : "Requires overlapping 0-occupant logs"}
               </p>
             </div>
           </section>
 
-          {/* 6 Analytics Visualizations */}
+          <section className="rounded-lg border border-border bg-pale-sky/60 p-md text-body-sm text-on-surface-muted">
+            <strong className="text-on-surface">Carbon Footprint &amp; Electricity Cost:</strong>{" "}
+            Unavailable for {activeMeter?.buildingName || "this meter"} ({activeTimezone}) —
+            regional &amp; year-specific emission factors and utility tariffs are not configured;
+            Indian emission factors (e.g. 0.82 kg CO₂/kWh) or INR tariffs are never applied.
+          </section>
+
+          {/* Charts */}
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
-            {/* 1. Energy Consumption Trend */}
+            {/* Local Timezone Hourly Median + IQR Upper Fence */}
             <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
               <div>
                 <h2 className="font-display text-headline-sm text-on-surface">
-                  Energy Consumption Trend
+                  Local-Hour Median & IQR Bounds ({activeAnalysis.timezone})
                 </h2>
                 <p className="font-body text-body-sm text-on-surface-muted">
-                  Simulated {daysFilter}-day kWh trajectory vs{" "}
-                  {compareMode === "previous" ? "previous period" : "baseline target"}
+                  Minimum n=7 samples per hour required before anomaly flags trigger.
                 </p>
               </div>
-              <div className="h-52 w-full">
+              <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={trendSeries} margin={{ top: 10, right: 10, left: -14, bottom: 0 }}>
+                  <AreaChart data={hourlyData} margin={{ top: 10, right: 10, left: -12, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: "#526E80", fontSize: 12 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
-                    <YAxis tick={{ fill: "#526E80", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="hour" tick={{ fill: "#526E80", fontSize: 11 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
+                    <YAxis tick={{ fill: "#526E80", fontSize: 11 }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
-                    <Line type="monotone" dataKey="current" name="Current (kWh)" stroke="#263B4A" strokeWidth={2.5} dot={{ r: 3, fill: "#263B4A" }} />
-                    <Line type="monotone" dataKey="comparison" name="Comparison (kWh)" stroke="#7897A9" strokeWidth={2} strokeDasharray="4 4" dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </article>
-
-            {/* 2. Classroom-wise Horizontal Bars */}
-            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
-              <div>
-                <h2 className="font-display text-headline-sm text-on-surface">
-                  Classroom-wise Consumption
-                </h2>
-                <p className="font-body text-body-sm text-on-surface-muted">
-                  Top consuming classrooms today (kWh)
-                </p>
-              </div>
-              <div className="flex flex-col gap-sm">
-                {sortedRooms.slice(0, 5).map((room) => {
-                  const estKwh = Math.round(room.currentPower * 6.5 * 10) / 10;
-                  const pct = Math.max(8, Math.min(100, Math.round((estKwh / maxRoomKwh) * 100)));
-                  const barColor =
-                    room.status === "high-usage"
-                      ? "bg-danger"
-                      : room.status === "warning"
-                        ? "bg-warning"
-                        : "bg-primary";
-                  return (
-                    <div key={room.id}>
-                      <div className="flex justify-between font-label text-label-md mb-xs">
-                        <span className="text-on-surface truncate">{room.name}</span>
-                        <span className="tabular-nums text-on-surface-muted">{estKwh} kWh</span>
-                      </div>
-                      <div className="w-full h-2.5 rounded-full bg-surface overflow-hidden">
-                        <div className={cn("h-full rounded-full", barColor)} style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </article>
-
-            {/* 3. Energy Distribution by Load */}
-            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
-              <div>
-                <h2 className="font-display text-headline-sm text-on-surface">
-                  Energy Distribution by Load
-                </h2>
-                <p className="font-body text-body-sm text-on-surface-muted">
-                  Estimated share across cooling, lighting, and classroom equipment
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-lg">
-                <div className="w-40 h-40 shrink-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={loadBreakdown}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={42}
-                        outerRadius={66}
-                        paddingAngle={2}
-                      >
-                        {loadBreakdown.map((_, idx) => (
-                          <Cell key={idx} fill={LOAD_COLORS[idx % LOAD_COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <ul className="flex flex-col gap-sm font-body text-body-md">
-                  {loadBreakdown.map((item, idx) => (
-                    <li key={item.name} className="flex items-center gap-sm">
-                      <span
-                        className="w-3 h-3 rounded-full shrink-0"
-                        style={{ backgroundColor: LOAD_COLORS[idx % LOAD_COLORS.length] }}
-                      />
-                      <span className="text-on-surface">
-                        {item.name} — <strong className="tabular-nums">{item.value}%</strong>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </article>
-
-            {/* 4. Occupancy vs Energy Scatter */}
-            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
-              <div>
-                <h2 className="font-display text-headline-sm text-on-surface">
-                  Occupancy vs Energy Consumption
-                </h2>
-                <p className="font-body text-body-sm text-on-surface-muted">
-                  Rooms with low occupancy and high consumption represent peak waste opportunity
-                </p>
-              </div>
-              <div className="h-52 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <ScatterChart margin={{ top: 10, right: 10, left: -14, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" />
-                    <XAxis type="number" dataKey="occupancyPct" name="Occupancy" unit="%" domain={[0, 100]} tick={{ fill: "#526E80", fontSize: 12 }} />
-                    <YAxis type="number" dataKey="energyKwh" name="Energy" unit=" kWh" tick={{ fill: "#526E80", fontSize: 12 }} />
-                    <ZAxis range={[70, 140]} />
-                    <Tooltip cursor={{ strokeDasharray: "3 3" }} contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
-                    <Scatter name="Classrooms" data={scatterData} fill="#263B4A">
-                      {scatterData.map((entry, idx) => (
-                        <Cell
-                          key={idx}
-                          fill={
-                            entry.status === "high-usage"
-                              ? "#B94A48"
-                              : entry.status === "warning"
-                                ? "#C98A2C"
-                                : "#263B4A"
-                          }
-                        />
-                      ))}
-                    </Scatter>
-                  </ScatterChart>
-                </ResponsiveContainer>
-              </div>
-            </article>
-
-            {/* 5. Daily Pattern Area */}
-            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
-              <div>
-                <h2 className="font-display text-headline-sm text-on-surface">
-                  Daily Consumption Pattern
-                </h2>
-                <p className="font-body text-body-sm text-on-surface-muted">
-                  Simulated campus load curve across academic operating hours
-                </p>
-              </div>
-              <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData.dailyEnergy} margin={{ top: 10, right: 10, left: -14, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
-                    <XAxis dataKey="hour" tick={{ fill: "#526E80", fontSize: 12 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
-                    <YAxis tick={{ fill: "#526E80", fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
-                    <Area type="monotone" dataKey="actual" name="Campus Load (kW)" stroke="#263B4A" strokeWidth={2.5} fill="#DCE9EF" fillOpacity={0.75} />
+                    <Area type="monotone" dataKey="upperFence" name={`Upper Fence (${activeAnalysis.unit})`} stroke="#B77B69" strokeWidth={2} strokeDasharray="4 4" fill="#FAF0DF" fillOpacity={0.35} />
+                    <Area type="monotone" dataKey="q3" name={`Q3 (${activeAnalysis.unit})`} stroke="#7897A9" strokeWidth={1.5} fill="#DCE9EF" fillOpacity={0.45} />
+                    <Area type="monotone" dataKey="median" name={`Median (${activeAnalysis.unit})`} stroke="#263B4A" strokeWidth={2.5} fill="transparent" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </article>
 
-            {/* 6. Building Comparison Bar */}
+            {/* Daily Profile */}
             <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
               <div>
                 <h2 className="font-display text-headline-sm text-on-surface">
-                  Building Comparison
+                  Daily {activeAnalysis.measurementType === "hourly_kwh" ? "Total (kWh)" : "Mean"} — Latest{" "}
+                  {dailyData.length} Days
                 </h2>
                 <p className="font-body text-body-sm text-on-surface-muted">
-                  Estimated period kWh grouped by campus building
+                  Measured daily aggregates vs expected median sum ({activeAnalysis.timezone})
                 </p>
               </div>
-              <div className="h-48 w-full">
+              <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={buildingBars} margin={{ top: 10, right: 10, left: -14, bottom: 0 }}>
+                  <BarChart data={dailyData} margin={{ top: 10, right: 10, left: -12, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
-                    <XAxis dataKey="building" tick={{ fill: "#526E80", fontSize: 12 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
-                    <YAxis tick={{ fill: "#526E80", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="date" tick={{ fill: "#526E80", fontSize: 10 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
+                    <YAxis tick={{ fill: "#526E80", fontSize: 11 }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
-                    <Bar dataKey="kwh" name="Energy (kWh)" fill="#263B4A" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="totalOrAvg" name={`Measured (${activeAnalysis.unit})`} fill="#263B4A" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="baselineMedian" name={`Median Baseline (${activeAnalysis.unit})`} fill="#7897A9" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </article>
+          </section>
+
+          {/* Transparent Statistical Table by Local Hour */}
+          <section className="bg-surface-card border border-border rounded-lg shadow-sm overflow-hidden">
+            <div className="p-lg border-b border-border flex items-center justify-between gap-sm">
+              <div>
+                <h2 className="font-display text-headline-sm text-on-surface">
+                  Hourly IQR Baseline Table ({activeAnalysis.timezone})
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  {activeAnalysis.methodologyNote}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHoursTable((p) => !p)}
+                className="font-label text-label-md text-primary hover:underline"
+              >
+                {showHoursTable ? "Hide Table" : "Show Table"}
+              </button>
+            </div>
+
+            {showHoursTable && (
+              <div className="overflow-x-auto max-h-96">
+                <table className="w-full text-left border-collapse">
+                  <thead className="sticky top-0 bg-surface border-b border-border">
+                    <tr>
+                      <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Local Hour</th>
+                      <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Samples (n)</th>
+                      <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Q1</th>
+                      <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Median</th>
+                      <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Q3</th>
+                      <th className="px-md py-sm font-label text-label-md text-on-surface-muted">IQR</th>
+                      <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Upper Fence</th>
+                      <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border tabular-nums">
+                    {activeAnalysis.baselineByHour.map((row) => (
+                      <tr key={row.hour} className="hover:bg-pale-sky/40">
+                        <td className="px-md py-sm font-title text-title-md text-on-surface">{row.hourLabel}</td>
+                        <td className="px-md py-sm font-body text-body-md">{row.sampleCount}</td>
+                        <td className="px-md py-sm font-body text-body-md">{row.q1}</td>
+                        <td className="px-md py-sm font-title text-title-md text-primary">{row.median}</td>
+                        <td className="px-md py-sm font-body text-body-md">{row.q3}</td>
+                        <td className="px-md py-sm font-body text-body-md">{row.iqr}</td>
+                        <td className="px-md py-sm font-body text-body-md text-terracotta-deep">{row.upperFence}</td>
+                        <td className="px-md py-sm">
+                          <span
+                            className={cn(
+                              "px-2 py-0.5 rounded-full font-label text-[11px]",
+                              row.hasSufficientSamples
+                                ? "bg-efficient-container text-on-efficient-container"
+                                : "bg-warning-container text-on-warning-container"
+                            )}
+                          >
+                            {row.hasSufficientSamples ? "Baseline Active" : "Needs ≥7 samples"}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </>
       )}

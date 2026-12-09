@@ -8,7 +8,6 @@ import {
   computeAnalyticsFromClassrooms,
   computeRoomTrendData,
 } from "@/services/campusAnalyticsService";
-import { telemetrySimulator } from "@/services/telemetrySimulator";
 
 export { computeSummaryCards, computeAnalyticsFromClassrooms, computeRoomTrendData };
 
@@ -17,7 +16,7 @@ export function getSummaryCards(activeAlertsCountOverride = 0) {
 }
 
 export function generateChartData() {
-  return telemetrySimulator.getChartTelemetry();
+  return [];
 }
 
 export function generateClassrooms(): Classroom[] {

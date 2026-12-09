@@ -356,7 +356,7 @@ export function OnboardingPage() {
 
           <div className="flex flex-col gap-sm pt-md border-t border-border">
             <p className="font-body text-body-sm text-on-surface-muted">
-              Simulated IoT telemetry · Ready for future ESP32 hardware integration.
+              Verified BDG1 reference baselines · Ready for CSV and manual campus metering.
             </p>
             <button
               type="button"
@@ -830,8 +830,8 @@ export function OnboardingPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="font-body text-body-sm text-on-surface-muted">Telemetry</p>
-                  <p className="font-title text-title-md text-efficient mt-1">Simulated Ready</p>
+                  <p className="font-body text-body-sm text-on-surface-muted">Metering Mode</p>
+                  <p className="font-title text-title-md text-efficient mt-1">CSV &amp; Manual Ready</p>
                 </div>
               </div>
 

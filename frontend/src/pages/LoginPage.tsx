@@ -157,7 +157,7 @@ export function LoginPage() {
             <Link to="/" className="text-primary font-medium hover:underline">
               ← Back to Overview
             </Link>
-            <span>Simulated IoT Ready</span>
+            <span>BDG1 Reference + CSV Metering Ready</span>
           </div>
         </section>
       </main>

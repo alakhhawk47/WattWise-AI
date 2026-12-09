@@ -337,9 +337,9 @@ export function SettingsPage() {
 
             <label className="flex items-center justify-between gap-md cursor-pointer">
               <div>
-                <p className="font-title text-title-md text-on-surface">Alert Notifications</p>
+                <p className="font-title text-title-md text-on-surface">Anomaly Alert Notifications</p>
                 <p className="font-body text-body-sm text-on-surface-muted">
-                  Show live alerts when simulated consumption exceeds thresholds
+                  Show notifications when measured readings exceed historical Median + 1.5×IQR thresholds
                 </p>
               </div>
               <input
@@ -356,46 +356,6 @@ export function SettingsPage() {
                 className="w-5 h-5 rounded accent-primary"
               />
             </label>
-
-            <label className="flex items-center justify-between gap-md cursor-pointer">
-              <div>
-                <p className="font-title text-title-md text-on-surface">Auto-Refresh Telemetry</p>
-                <p className="font-body text-body-sm text-on-surface-muted">
-                  Automatically update simulated room metrics at regular intervals
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.autoRefreshEnabled}
-                onChange={(e) => {
-                  updateSettings({ autoRefreshEnabled: e.target.checked });
-                  showToast({
-                    title: "Preference Saved",
-                    message: `Auto-refresh ${e.target.checked ? "enabled" : "paused"}.`,
-                    type: "info",
-                  });
-                }}
-                className="w-5 h-5 rounded accent-primary"
-              />
-            </label>
-
-            <div className="flex items-center justify-between gap-md pt-xs">
-              <div>
-                <p className="font-title text-title-md text-on-surface">Refresh Interval</p>
-                <p className="font-body text-body-sm text-on-surface-muted">
-                  Telemetry polling frequency
-                </p>
-              </div>
-              <select
-                value={settings.refreshInterval}
-                onChange={(e) => updateSettings({ refreshInterval: Number(e.target.value) })}
-                className="px-md py-xs min-h-[38px] rounded-[10px] border border-border bg-surface font-label text-label-md text-on-surface"
-              >
-                <option value={5}>Every 5 seconds</option>
-                <option value={10}>Every 10 seconds</option>
-                <option value={30}>Every 30 seconds</option>
-              </select>
-            </div>
 
             <div className="flex items-center justify-between gap-md pt-xs border-t border-border">
               <div>
@@ -425,7 +385,7 @@ export function SettingsPage() {
                 Application Information
               </h2>
               <span className="px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
-                Simulated IoT Environment
+                Provenance-Backed Data
               </span>
             </div>
 
@@ -435,21 +395,21 @@ export function SettingsPage() {
                 <span className="font-mono text-mono-md text-on-surface">WattWise AI 2.4</span>
               </div>
               <div className="flex justify-between py-xs border-b border-border">
-                <span className="text-on-surface-muted">Technology Stack</span>
-                <span className="text-on-surface">React · TS · Vite · Supabase</span>
+                <span className="text-on-surface-muted">Analytics Engine</span>
+                <span className="text-on-surface">Historical Median + 1.5×IQR</span>
               </div>
               <div className="flex justify-between py-xs border-b border-border">
-                <span className="text-on-surface-muted">Data Source Status</span>
-                <span className="text-on-info-container font-medium">Simulated Sensor Data</span>
+                <span className="text-on-surface-muted">Data Modes</span>
+                <span className="text-on-info-container font-medium">BDG1 Reference · My Campus CSV</span>
               </div>
             </div>
 
             <div className="rounded-md bg-pale-sky border border-border p-md">
-              <p className="font-label text-label-md text-on-surface">ESP32 Hardware Roadmap</p>
+              <p className="font-label text-label-md text-on-surface">Hardware & Telemetry Status</p>
               <p className="font-body text-body-sm text-on-surface-muted mt-xs leading-relaxed">
-                Physical ESP32 sensor nodes are not yet connected. The current environment uses
-                simulated telemetry mapped to your configured rooms; live MQTT/ESP32 ingestion is
-                prepared behind the TelemetryProvider abstraction.
+                Physical ESP32 sensors are not connected. Reference Dataset Mode displays verified
+                historical BDG1 non-residential readings; My Campus Mode uses strictly manual
+                entries, CSV uploads, and separately logged occupancy intervals.
               </p>
             </div>
           </section>

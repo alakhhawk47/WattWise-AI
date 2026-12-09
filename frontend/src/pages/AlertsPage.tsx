@@ -1,23 +1,13 @@
 import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
 import { CheckCheck } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useApp } from "@/context/AppContext";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
 
-function formatRelativeTime(date: Date): string {
-  const mins = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins} mins ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} hours ago`;
-  return `${Math.floor(hrs / 24)} days ago`;
-}
-
 export function AlertsPage() {
   const { college } = useAuth();
-  const { classrooms, alerts, markAlertRead, markAllAlertsRead } = useApp();
+  const { dataMode, alerts, activeAnalysis, markAlertRead, markAllAlertsRead } = useApp();
   const { showToast } = useToast();
 
   const [search, setSearch] = useState("");
@@ -40,7 +30,8 @@ export function AlertsPage() {
       const okSearch =
         !q ||
         a.message.toLowerCase().includes(q) ||
-        a.roomName.toLowerCase().includes(q);
+        a.roomName.toLowerCase().includes(q) ||
+        (a.explanation || "").toLowerCase().includes(q);
       return okSeverity && okStatus && okSearch;
     });
   }, [alerts, search, severityFilter, statusFilter]);
@@ -49,7 +40,7 @@ export function AlertsPage() {
     markAllAlertsRead();
     showToast({
       title: "Alerts Marked Reviewed",
-      message: "All active campus alerts were marked as reviewed.",
+      message: "All visible statistical anomalies and alerts were marked reviewed.",
       type: "success",
     });
   };
@@ -60,64 +51,58 @@ export function AlertsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
         <div>
           <h1 className="font-display text-headline-md md:text-headline-lg-mobile text-on-surface">
-            Energy Alerts
+            Statistical Anomaly Alerts
           </h1>
           <p className="font-body text-body-md text-on-surface-muted mt-xs">
-            Monitor simulated anomalies and high-consumption alerts across{" "}
-            {college?.institution_name || "your campus"}.
+            Explainable Q3 + 1.5×IQR threshold alerts in{" "}
+            {dataMode === "reference"
+              ? `Reference Dataset Mode (${activeAnalysis?.buildingName || "BDG1"})`
+              : `My Campus Mode (${college?.institution_name || "Your Campus"})`}
+            .
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-sm">
-          <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-              notifications_active
-            </span>
-            Simulated Alert Engine
-          </span>
-
-          {alerts.some((a) => !a.isRead) && (
-            <button
-              type="button"
-              onClick={handleMarkAll}
-              className="px-md py-xs min-h-[38px] inline-flex items-center gap-xs rounded-[10px] border border-border bg-surface-card font-label text-label-md text-on-surface hover:bg-pale-sky transition-colors"
-            >
-              <CheckCheck className="h-4 w-4 text-primary" />
-              Mark All Reviewed
-            </button>
-          )}
-        </div>
+        {alerts.some((a) => !a.isRead) && (
+          <button
+            type="button"
+            onClick={handleMarkAll}
+            className="px-md py-xs min-h-[38px] inline-flex items-center gap-xs rounded-[10px] border border-border bg-surface-card font-label text-label-md text-on-surface hover:bg-pale-sky transition-colors w-fit"
+          >
+            <CheckCheck className="h-4 w-4 text-primary" />
+            Mark All Reviewed
+          </button>
+        )}
       </div>
 
-      {/* 4 Alert Summary Cards */}
+      {/* Summary Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
         <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Total Alerts</p>
+          <p className="font-label text-label-md text-on-surface-muted">Total Flags</p>
           <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
             {counts.total}
           </p>
         </div>
         <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Critical Alerts</p>
+          <p className="font-label text-label-md text-on-surface-muted">Critical Outliers</p>
           <p className="font-display text-headline-md text-on-danger-container tabular-nums mt-xs">
-            {counts.critical < 10 ? `0${counts.critical}` : counts.critical}
+            {counts.critical}
           </p>
         </div>
         <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Warning / Idle</p>
+          <p className="font-label text-label-md text-on-surface-muted">IQR Warnings</p>
           <p className="font-display text-headline-md text-on-warning-container tabular-nums mt-xs">
-            {counts.warning < 10 ? `0${counts.warning}` : counts.warning}
+            {counts.warning}
           </p>
         </div>
         <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Reviewed Alerts</p>
+          <p className="font-label text-label-md text-on-surface-muted">Reviewed</p>
           <p className="font-display text-headline-md text-primary tabular-nums mt-xs">
-            {counts.reviewed < 10 ? `0${counts.reviewed}` : counts.reviewed}
+            {counts.reviewed}
           </p>
         </div>
       </section>
 
-      {/* Search & Filters */}
+      {/* Filters */}
       <section className="bg-surface-card border border-border rounded-lg p-md flex flex-wrap items-center gap-sm">
         <div className="relative flex-1 min-w-[200px]">
           <span
@@ -130,8 +115,8 @@ export function AlertsPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search alerts by classroom or message..."
-            className="w-full pl-9 pr-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none"
+            placeholder="Search alerts or mathematical explanations..."
+            className="w-full pl-9 pr-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border text-body-md text-on-surface"
           />
         </div>
 
@@ -159,64 +144,57 @@ export function AlertsPage() {
         </select>
       </section>
 
-      {/* Alerts Table */}
+      {/* Table */}
       <section className="bg-surface-card border border-border rounded-lg shadow-sm overflow-x-auto">
         {filtered.length === 0 ? (
           <div className="p-2xl text-center space-y-xs">
-            <p className="font-display text-headline-sm text-on-surface">No alerts found</p>
+            <p className="font-display text-headline-sm text-on-surface">No alerts recorded</p>
             <p className="font-body text-body-md text-on-surface-muted">
-              {alerts.length === 0
-                ? "Your configured classrooms currently show no energy wastage alerts."
-                : "Try adjusting your search or severity filter."}
+              {dataMode === "campus"
+                ? "No readings have triggered Median + 1.5×IQR alerts in My Campus Mode yet."
+                : "No alerts match your current severity/status filter."}
             </p>
           </div>
         ) : (
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-border bg-surface text-on-surface">
-                <th className="px-md py-sm font-label text-label-md">Alert</th>
-                <th className="px-md py-sm font-label text-label-md">Classroom</th>
-                <th className="px-md py-sm font-label text-label-md">Building</th>
+                <th className="px-md py-sm font-label text-label-md">Building / Space</th>
+                <th className="px-md py-sm font-label text-label-md">Flag & Mathematical Reason</th>
                 <th className="px-md py-sm font-label text-label-md">Severity</th>
-                <th className="px-md py-sm font-label text-label-md">Time</th>
+                <th className="px-md py-sm font-label text-label-md">Timestamp (UTC)</th>
                 <th className="px-md py-sm font-label text-label-md">Status</th>
                 <th className="px-md py-sm font-label text-label-md">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {filtered.map((alert) => {
-                const room = classrooms.find((c) => c.id === alert.roomId);
                 const sevBadge = alert.isRead
-                  ? { label: "Resolved", cls: "bg-mist-blue text-on-mist-blue" }
+                  ? { label: "Reviewed", cls: "bg-mist-blue text-on-mist-blue" }
                   : alert.severity === "critical"
                     ? { label: "Critical", cls: "bg-danger-container text-on-danger-container" }
-                    : alert.severity === "warning"
-                      ? { label: "Warning", cls: "bg-warning-container text-on-warning-container" }
-                      : { label: "Info", cls: "bg-info-container text-on-info-container" };
+                    : { label: "Warning", cls: "bg-warning-container text-on-warning-container" };
 
                 return (
                   <tr key={alert.id} className="hover:bg-pale-sky/40 transition-colors">
-                    <td className="px-md py-md font-title text-title-md text-on-surface max-w-md">
-                      {alert.message}
-                    </td>
-                    <td className="px-md py-md font-body text-body-md text-on-surface whitespace-nowrap">
+                    <td className="px-md py-md font-title text-title-md text-on-surface whitespace-nowrap">
                       {alert.roomName}
                     </td>
-                    <td className="px-md py-md font-body text-body-md text-on-surface-muted whitespace-nowrap">
-                      {room?.building || "Campus"}
+                    <td className="px-md py-md max-w-xl">
+                      <p className="font-title text-title-md text-on-surface">{alert.message}</p>
+                      {alert.explanation && (
+                        <p className="font-body text-body-sm text-on-surface-muted mt-0.5">
+                          {alert.explanation}
+                        </p>
+                      )}
                     </td>
                     <td className="px-md py-md whitespace-nowrap">
-                      <span
-                        className={cn(
-                          "px-sm py-xs rounded-full font-label text-label-sm",
-                          sevBadge.cls
-                        )}
-                      >
+                      <span className={cn("px-sm py-xs rounded-full font-label text-label-sm", sevBadge.cls)}>
                         {sevBadge.label}
                       </span>
                     </td>
-                    <td className="px-md py-md font-body text-body-sm text-on-surface-muted tabular-nums whitespace-nowrap">
-                      {formatRelativeTime(alert.timestamp)}
+                    <td className="px-md py-md font-mono text-[12px] text-on-surface-muted whitespace-nowrap">
+                      {alert.timestamp.toISOString().slice(0, 16).replace("T", " ")}Z
                     </td>
                     <td className="px-md py-md whitespace-nowrap">
                       <span
@@ -229,32 +207,22 @@ export function AlertsPage() {
                       </span>
                     </td>
                     <td className="px-md py-md whitespace-nowrap">
-                      <div className="flex items-center gap-sm">
-                        {!alert.isRead && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              markAlertRead(alert.id);
-                              showToast({
-                                title: "Alert Reviewed",
-                                message: `${alert.roomName} alert marked as reviewed.`,
-                                type: "success",
-                              });
-                            }}
-                            className="font-label text-label-md text-primary hover:underline"
-                          >
-                            Mark Reviewed
-                          </button>
-                        )}
-                        {alert.roomId && (
-                          <Link
-                            to={`/classrooms/${alert.roomId}`}
-                            className="font-label text-label-md text-on-surface-muted hover:text-on-surface"
-                          >
-                            Details
-                          </Link>
-                        )}
-                      </div>
+                      {!alert.isRead && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            markAlertRead(alert.id);
+                            showToast({
+                              title: "Alert Reviewed",
+                              message: "Flag marked as reviewed.",
+                              type: "success",
+                            });
+                          }}
+                          className="font-label text-label-md text-primary hover:underline"
+                        >
+                          Mark Reviewed
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

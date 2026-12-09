@@ -44,7 +44,16 @@ const SEVERITY_BADGES: Record<string, string> = {
 export function TopNav({ onMenuToggle }: TopNavProps) {
   const { user, profile, college, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { classrooms, alerts, searchQuery, setSearchQuery, markAllAlertsRead, clearAllAlerts } = useApp();
+  const {
+    classrooms,
+    alerts,
+    searchQuery,
+    setSearchQuery,
+    markAllAlertsRead,
+    clearAllAlerts,
+    dataMode,
+    setDataMode,
+  } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -152,11 +161,25 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
           <Link
             to="/institution"
             title={`${college.institution_name}${college.campus_name ? ` — ${college.campus_name}` : ""}`}
-            className="hidden sm:inline-flex items-center gap-xs max-w-[260px] truncate px-sm py-xs rounded-full bg-pale-sky border border-border font-label text-label-md text-on-surface-muted hover:text-primary hover:border-primary/30 transition-colors"
+            className="hidden sm:inline-flex items-center gap-xs max-w-[220px] truncate px-sm py-xs rounded-full bg-pale-sky border border-border font-label text-label-md text-on-surface-muted hover:text-primary hover:border-primary/30 transition-colors"
           >
             <span className="truncate">{college.institution_name}</span>
           </Link>
         )}
+
+        <button
+          type="button"
+          onClick={() => setDataMode(dataMode === "campus" ? "reference" : "campus")}
+          title="Switch between My Campus Mode and Reference Dataset (BDG1)"
+          className={cn(
+            "hidden lg:inline-flex items-center gap-xs px-sm py-xs rounded-full border font-label text-[11px] transition-colors shrink-0",
+            dataMode === "reference"
+              ? "bg-info-container border-info/30 text-on-info-container"
+              : "bg-efficient-container border-efficient/30 text-on-efficient-container"
+          )}
+        >
+          {dataMode === "reference" ? "Reference: BDG1" : "Mode: My Campus"}
+        </button>
       </div>
 
       {/* Right section: search, theme toggle, notifications dropdown, user pill */}

@@ -3,13 +3,13 @@ import { Loader2, Plus, Trash2, X, CheckCircle2 } from "lucide-react";
 import { jsPDF } from "jspdf";
 import { reportService } from "@/services/reportService";
 import { storageService } from "@/services/storageService";
-import { computeAnalyticsFromClassrooms } from "@/services/campusAnalyticsService";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useApp } from "@/context/AppContext";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import type { College } from "@/types/database";
-import type { Classroom, Recommendation, Alert, ReportItem } from "@/types";
+import type { Classroom, ReportItem, DataMode } from "@/types";
+import type { StatisticalAnalysisResult } from "@/services/statisticalAnalyticsService";
 import { cn } from "@/lib/utils";
 
 const REPORT_TYPES: Array<"Weekly" | "Monthly" | "Carbon" | "Audit"> = [
@@ -35,14 +35,11 @@ function generateReportPDF(
   report: ReportItem,
   college: College,
   classrooms: Classroom[],
-  alerts: Alert[],
-  recommendations: Recommendation[]
+  dataMode: DataMode,
+  analysis: StatisticalAnalysisResult | null
 ): Blob {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
-  const analytics = computeAnalyticsFromClassrooms(classrooms);
-  const totalPower = Math.round(classrooms.reduce((s, r) => s + r.currentPower, 0) * 10) / 10;
-  const resolvedAlerts = alerts.filter((a) => a.isRead).length;
 
   // Deep Slate Stitch Header Bar (#263B4A)
   doc.setFillColor(38, 59, 74);
@@ -65,7 +62,6 @@ function generateReportPDF(
     32
   );
 
-  // Report title
   doc.setTextColor(36, 40, 43);
   doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
@@ -74,24 +70,31 @@ function generateReportPDF(
 
   let yPos = 50 + titleLines.length * 6;
 
-  // Metadata
   doc.setFontSize(9.5);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(82, 110, 128);
   doc.text(`Institution: ${college.institution_name}`, 15, yPos + 4);
-  doc.text(`Generated: ${report.generatedDate}   |   Category: ${report.category}`, 15, yPos + 10);
-  doc.text("Telemetry Source: Simulated IoT Engine (ESP32 Hardware Roadmap Ready)", 15, yPos + 16);
+  doc.text(
+    `Data Mode: ${dataMode === "reference" ? "Reference Dataset Mode (BDG1 Historical Measured)" : "My Campus Mode (Institutional Records)"}`,
+    15,
+    yPos + 10
+  );
+  doc.text(
+    `Generated: ${report.generatedDate}   |   Category: ${report.category}`,
+    15,
+    yPos + 16
+  );
 
-  yPos += 22;
+  yPos += 24;
   doc.setDrawColor(232, 227, 218);
   doc.line(15, yPos, pageWidth - 15, yPos);
   yPos += 8;
 
-  // Summary Metrics Table
+  // Statistical Provenance & Metrics Table
   doc.setTextColor(36, 40, 43);
   doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
-  doc.text("Campus Key Metrics", 15, yPos);
+  doc.text("Measured Energy & Statistical Baseline Summary", 15, yPos);
   yPos += 7;
 
   doc.setFillColor(234, 241, 244);
@@ -99,18 +102,67 @@ function generateReportPDF(
   doc.setFontSize(9);
   doc.setTextColor(82, 110, 128);
   doc.text("Metric", 20, yPos + 1);
-  doc.text("Value", 105, yPos + 1);
-  doc.text("Status", 150, yPos + 1);
+  doc.text("Value", 110, yPos + 1);
+  doc.text("Provenance / Scope", 150, yPos + 1);
   yPos += 10;
 
   const metrics = [
-    { metric: "Total Classrooms Monitored", value: String(classrooms.length), status: classrooms.length > 0 ? "Active" : "Empty" },
-    { metric: "Total Student Capacity", value: `${analytics.totalCapacity} seats`, status: "Configured" },
-    { metric: "Simulated Devices (Lights/Fans/AC)", value: String(analytics.totalDevices), status: "Simulated" },
-    { metric: "Current Campus Power Draw", value: `${totalPower} kW`, status: "Monitored" },
-    { metric: "Peak Projected Demand", value: `${analytics.peakPower} kW`, status: "Monitored" },
-    { metric: "Est. Weekly Carbon Saved", value: `${analytics.carbonSavedTotal} kg CO2`, status: "Positive" },
-    { metric: "Alerts Reviewed / Total", value: `${resolvedAlerts} / ${alerts.length}`, status: alerts.length > 0 ? "Tracked" : "Clear" },
+    {
+      metric: "Active Building / Meter",
+      value: analysis?.buildingName || "None selected",
+      status: analysis?.timezone || "UTC",
+    },
+    {
+      metric: "Verified Readings Count",
+      value: String(analysis?.totalReadings ?? 0),
+      status: analysis?.measurementType || "N/A",
+    },
+    {
+      metric: "Total Measured Energy",
+      value:
+        analysis?.totalConsumption != null
+          ? `${analysis.totalConsumption.toLocaleString()} ${analysis.unit}`
+          : "N/A",
+      status: dataMode === "reference" ? "BDG1 Measured" : "Campus Entry",
+    },
+    {
+      metric: "Historical Median / Peak",
+      value:
+        analysis && analysis.totalReadings > 0
+          ? `${analysis.medianValue} / ${analysis.peakValue} ${analysis.unit}`
+          : "No data",
+      status: "Median + 1.5xIQR",
+    },
+    {
+      metric: "IQR Outlier Flags",
+      value: String(analysis?.anomalies.length ?? 0),
+      status: "Min 7 samples/hr",
+    },
+    {
+      metric: "Measurement Period (Local TZ)",
+      value:
+        analysis?.periodStart && analysis?.periodEnd
+          ? `${new Date(analysis.periodStart).toLocaleDateString("en-GB", { timeZone: analysis.timezone })} - ${new Date(analysis.periodEnd).toLocaleDateString("en-GB", { timeZone: analysis.timezone })}`
+          : "N/A",
+      status: analysis?.timezone || "UTC",
+    },
+    {
+      metric: "Vacant-Only Idle Energy (0 Occ.)",
+      value: analysis?.idleReport.available
+        ? `${analysis.idleReport.idleEnergyTotal} ${analysis.idleReport.unit}`
+        : "Unavailable",
+      status: analysis?.idleReport.available ? "0-Occ. Only (No low-occ.)" : "No Occ. Logs",
+    },
+    {
+      metric: "Carbon Footprint & Utility Cost",
+      value: "Unavailable",
+      status: "No regional factor/tariff",
+    },
+    {
+      metric: "Configured Campus Classrooms",
+      value: String(classrooms.length),
+      status: "Supabase RLS",
+    },
   ];
 
   doc.setFont("helvetica", "normal");
@@ -121,87 +173,41 @@ function generateReportPDF(
       doc.rect(15, yPos - 4, pageWidth - 30, 8, "F");
     }
     doc.text(row.metric, 20, yPos);
-    doc.text(row.value, 105, yPos);
-    doc.text(row.status, 150, yPos);
+    doc.text(row.value.slice(0, 22), 110, yPos);
+    doc.text(row.status.slice(0, 22), 150, yPos);
     yPos += 8;
   });
 
-  // Classrooms Breakdown Table
-  yPos += 6;
+  // Top IQR Anomalies
+  yPos += 8;
   doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(36, 40, 43);
-  doc.text("Classroom Breakdown", 15, yPos);
+  doc.text("Explainable Statistical Anomaly Flags (Top 5)", 15, yPos);
   yPos += 7;
 
-  if (classrooms.length === 0) {
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(82, 110, 128);
-    doc.text("No classrooms configured yet for this institution.", 20, yPos);
+  doc.setFontSize(8.5);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(82, 110, 128);
+
+  const topAnomalies = analysis?.anomalies.slice(0, 5) || [];
+  if (topAnomalies.length === 0) {
+    doc.text("No anomalies detected or insufficient meter data for baseline scoring.", 18, yPos);
     yPos += 10;
   } else {
-    doc.setFillColor(234, 241, 244);
-    doc.rect(15, yPos - 4, pageWidth - 30, 8, "F");
-    doc.setFontSize(8.5);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(82, 110, 128);
-    doc.text("Classroom", 18, yPos + 1);
-    doc.text("Building", 62, yPos + 1);
-    doc.text("Cap.", 105, yPos + 1);
-    doc.text("Draw (kW)", 125, yPos + 1);
-    doc.text("Devices", 155, yPos + 1);
-    yPos += 9;
-
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(36, 40, 43);
-    classrooms.slice(0, 10).forEach((room, idx) => {
-      if (idx % 2 === 0) {
-        doc.setFillColor(247, 245, 240);
-        doc.rect(15, yPos - 4, pageWidth - 30, 7, "F");
-      }
-      doc.text(room.name.slice(0, 22), 18, yPos);
-      doc.text(room.building.slice(0, 20), 62, yPos);
-      doc.text(String(room.capacity), 105, yPos);
-      doc.text(`${room.currentPower} / ${room.expectedPower}`, 125, yPos);
-      doc.text(`${room.lightsCount}L ${room.fansCount}F ${room.acCount}AC`, 155, yPos);
-      yPos += 7;
-    });
-  }
-
-  // Dynamic AI Recommendations
-  if (yPos < 245) {
-    yPos += 6;
-    doc.setFontSize(11);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(36, 40, 43);
-    doc.text("AI Recommendations", 15, yPos);
-    yPos += 7;
-
-    doc.setFontSize(8.5);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(82, 110, 128);
-    const recItems =
-      recommendations.length > 0
-        ? recommendations.slice(0, 3).map((r) => r.message)
-        : [
-            `Add classrooms in ${college.institution_name} to receive tailored energy-saving recommendations.`,
-          ];
-
-    recItems.forEach((rec, i) => {
-      const lines = doc.splitTextToSize(`${i + 1}. ${rec}`, pageWidth - 36);
+    topAnomalies.forEach((anom, idx) => {
+      const lines = doc.splitTextToSize(`${idx + 1}. ${anom.explanation}`, pageWidth - 36);
       doc.text(lines, 18, yPos);
-      yPos += lines.length * 5 + 2;
+      yPos += lines.length * 4.5 + 3;
     });
   }
 
-  // Footer
   const footerY = doc.internal.pageSize.getHeight() - 12;
   doc.setDrawColor(232, 227, 218);
   doc.line(15, footerY - 5, pageWidth - 15, footerY - 5);
   doc.setFontSize(8);
   doc.setTextColor(120, 151, 169);
-  doc.text(`WattWise AI — ${college.institution_name}`, 15, footerY);
+  doc.text(`WattWise AI — ${college.institution_name} (No ML/Fake Sensor Claims)`, 15, footerY);
   doc.text("Page 1 of 1", pageWidth - 32, footerY);
 
   return doc.output("blob");
@@ -209,7 +215,7 @@ function generateReportPDF(
 
 export function ReportsPage() {
   const { user, college } = useAuth();
-  const { classrooms, alerts, recommendations } = useApp();
+  const { dataMode, classrooms, activeAnalysis } = useApp();
   const { showToast } = useToast();
 
   const [reports, setReports] = useState<ReportItem[]>([]);
@@ -294,7 +300,13 @@ export function ReportsPage() {
     setDownloadingId(report.id);
 
     try {
-      const pdfBlob = generateReportPDF(report, college, classrooms, alerts, recommendations);
+      const pdfBlob = generateReportPDF(
+        report,
+        college,
+        classrooms,
+        dataMode,
+        activeAnalysis
+      );
 
       const isoDate = new Date().toISOString().slice(0, 10);
       const categorySlug = report.category.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -303,7 +315,7 @@ export function ReportsPage() {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "")
         .slice(0, 30);
-      const filename = `wattwise-${collegeSlug}-${categorySlug}-${isoDate}.pdf`;
+      const filename = `wattwise-${collegeSlug}-${dataMode}-${categorySlug}-${isoDate}.pdf`;
 
       if (isSupabaseConfigured && user?.id) {
         try {
@@ -357,15 +369,14 @@ export function ReportsPage() {
 
   return (
     <div className="flex flex-col gap-lg animate-fade-in">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
         <div>
           <h1 className="font-display text-headline-md md:text-headline-lg-mobile text-on-surface">
             Reports & Sustainability
           </h1>
           <p className="font-body text-body-md text-on-surface-muted mt-xs">
-            Generate and download PDF reports for {college?.institution_name || "your campus"} (
-            {classrooms.length} {classrooms.length === 1 ? "Classroom" : "Classrooms"}).
+            Export provenance-verified PDF reports for {college?.institution_name || "your campus"}{" "}
+            (Active mode: {dataMode === "reference" ? "Reference Dataset BDG1" : "My Campus"}).
           </p>
         </div>
 
@@ -389,7 +400,6 @@ export function ReportsPage() {
         </div>
       )}
 
-      {/* Search & Category Filter */}
       <section className="bg-surface-card border border-border rounded-lg p-md flex flex-wrap items-center gap-sm">
         <div className="relative flex-1 min-w-[200px]">
           <span
@@ -403,7 +413,7 @@ export function ReportsPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search reports..."
-            className="w-full pl-9 pr-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none"
+            className="w-full pl-9 pr-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border text-body-md text-on-surface"
           />
         </div>
 
@@ -422,21 +432,17 @@ export function ReportsPage() {
         </select>
       </section>
 
-      {/* Report Cards */}
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
           {[1, 2].map((n) => (
-            <div
-              key={n}
-              className="h-48 rounded-lg border border-border bg-surface-card p-lg shimmer"
-            />
+            <div key={n} className="h-48 rounded-lg border border-border bg-surface-card p-lg shimmer" />
           ))}
         </div>
       ) : filteredReports.length === 0 ? (
         <section className="rounded-lg border border-dashed border-border bg-surface-card p-2xl text-center space-y-sm">
           <p className="font-display text-headline-sm text-on-surface">No reports available</p>
           <p className="font-body text-body-md text-on-surface-muted">
-            Click &ldquo;Generate New Report&rdquo; to create a downloadable PDF snapshot for your campus.
+            Click &ldquo;Generate New Report&rdquo; to create a PDF summary with exact data provenance.
           </p>
         </section>
       ) : (
@@ -473,7 +479,8 @@ export function ReportsPage() {
                     {report.description}
                   </p>
                   <p className="font-body text-body-sm text-on-surface-muted">
-                    {college?.institution_name} · {classrooms.length} Classrooms · Simulated Telemetry
+                    Mode: {dataMode === "reference" ? "Reference BDG1" : "My Campus"} ·{" "}
+                    {activeAnalysis?.totalReadings ?? 0} verified readings
                   </p>
                 </div>
 
@@ -511,7 +518,6 @@ export function ReportsPage() {
         </section>
       )}
 
-      {/* Generate New Report Modal */}
       {showGenerateModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-md modal-backdrop"
@@ -544,16 +550,10 @@ export function ReportsPage() {
               >
                 <option value="Weekly">Weekly Campus Consumption Breakdown</option>
                 <option value="Monthly">Monthly Sustainability Summary</option>
-                <option value="Carbon">Campus Carbon & Savings Impact</option>
-                <option value="Audit">Energy Anomaly Audit & Resolution Log</option>
+                <option value="Carbon">Carbon &amp; Tariff Readiness Status</option>
+                <option value="Audit">Statistical Anomaly & Baseline Log</option>
               </select>
             </label>
-
-            <p className="font-body text-body-sm text-on-surface-muted">
-              Generates a persistent report record for{" "}
-              <strong className="text-on-surface">{college?.institution_name}</strong> ready for PDF
-              download.
-            </p>
 
             <div className="flex justify-end gap-sm pt-sm border-t border-border">
               <button

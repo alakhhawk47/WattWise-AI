@@ -1,6 +1,16 @@
 // Shared TypeScript types for WattWise AI
 
-import type { InstitutionType, RoomType } from "./database";
+import type {
+  InstitutionType,
+  RoomType,
+  MeasurementType,
+  EnergyUnit,
+  DataSourceType,
+  OccupancyStatus,
+  OccupancySourceType,
+} from "./database";
+
+export type DataMode = "reference" | "campus";
 
 export interface User {
   id: string;
@@ -14,8 +24,6 @@ export interface NavItem {
   href: string;
   icon: string;
 }
-
-// Dashboard & Multi-Tenant Campus types
 
 export type ClassroomStatus = "normal" | "warning" | "high-usage";
 
@@ -56,17 +64,119 @@ export interface Classroom {
   acCount: number;
   otherEquipment?: string;
   estimatedPowerCapacity?: number | null;
+  // Real-data fields derived strictly from actual meters & occupancy logs (0 / null when missing)
   occupancy: number;
-  temperature: number;
-  humidity: number;
+  hasOccupancyData: boolean;
+  temperature: number | null;
+  humidity: number | null;
   lightsOn: boolean;
   fansOn: boolean;
   acOn: boolean;
   currentPower: number;
   expectedPower: number;
+  hasMeterData: boolean;
+  latestReadingValue: number | null;
+  latestReadingUnit: EnergyUnit | null;
+  latestMeasurementType: MeasurementType | null;
+  latestReadingAt: string | null;
   riskScore: number;
   status: ClassroomStatus;
   isSimulated: boolean;
+}
+
+export interface DatasetSourceSummary {
+  id: string;
+  isReference: boolean;
+  sourceType: DataSourceType;
+  sourceName: string;
+  sourceReference: string;
+  license: string | null;
+  measurementUnit: EnergyUnit;
+  measurementType: MeasurementType;
+  periodStart: string | null;
+  periodEnd: string | null;
+  rowsImported: number;
+  notes: string | null;
+  importTimestamp: string;
+}
+
+export interface MeterMetadataSummary {
+  id: string;
+  organizationId: string | null;
+  datasetSourceId: string | null;
+  classroomId: string | null;
+  isReference: boolean;
+  originalBuildingId: string | null;
+  meterCode: string;
+  buildingName: string;
+  primarySpaceUse: string | null;
+  timezone: string;
+  measurementType: MeasurementType;
+  unit: EnergyUnit;
+  areaSqm: number | null;
+  floorsCount: number | null;
+  metadata: Record<string, unknown>;
+}
+
+export interface EnergyReadingRecord {
+  id: string;
+  organizationId: string | null;
+  datasetSourceId: string | null;
+  meterId: string;
+  classroomId: string | null;
+  originalBuildingId: string | null;
+  sourceType: DataSourceType;
+  sourceName: string;
+  sourceReference: string;
+  isHistorical: boolean;
+  measurementType: MeasurementType;
+  timestamp: string;
+  intervalStart: string | null;
+  intervalEnd: string | null;
+  value: number;
+  unit: EnergyUnit;
+  importTimestamp: string;
+}
+
+export interface OccupancyLogRecord {
+  id: string;
+  organizationId: string;
+  classroomId: string | null;
+  buildingName: string | null;
+  intervalStart: string;
+  intervalEnd: string;
+  occupantsCount: number;
+  capacitySnapshot: number | null;
+  occupancyStatus: OccupancyStatus;
+  scheduleLabel: string | null;
+  sourceType: OccupancySourceType;
+  sourceReference: string | null;
+  importTimestamp: string;
+}
+
+export interface StatisticalAnomaly {
+  id: string;
+  meterId: string;
+  buildingName: string;
+  classroomId: string | null;
+  timestamp: string;
+  localHour: number;
+  localDayLabel: string;
+  timezone: string;
+  measuredValue: number;
+  unit: EnergyUnit;
+  measurementType: MeasurementType;
+  historicalMedian: number;
+  q1: number;
+  q3: number;
+  iqr: number;
+  upperFence: number;
+  lowerFence: number;
+  sampleCount: number;
+  direction: "high" | "low";
+  severity: "warning" | "critical";
+  explanation: string;
+  overlappingOccupancy: OccupancyLogRecord | null;
 }
 
 export interface Alert {
@@ -78,6 +188,7 @@ export interface Alert {
   severity: "info" | "warning" | "critical";
   timestamp: Date;
   isRead?: boolean;
+  explanation?: string;
 }
 
 export interface Recommendation {
@@ -142,6 +253,6 @@ export interface ReportItem {
 export interface AppSettings {
   notificationsEnabled: boolean;
   autoRefreshEnabled: boolean;
-  refreshInterval: number; // in seconds
+  refreshInterval: number;
   devMode: boolean;
 }

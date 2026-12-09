@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Pencil, Trash2, Lightbulb, Fan, Wind } from "lucide-react";
+import { useState, useMemo } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { ArrowLeft, Pencil, Trash2, Plus, Upload, ClipboardEdit, Users } from "lucide-react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -15,19 +15,23 @@ import { useToast } from "@/components/ui/Toast";
 import { computeRoomTrendData } from "@/services/campusAnalyticsService";
 import { ClassroomFormModal } from "@/components/classrooms/ClassroomFormModal";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { CampusMeterSetupModal } from "@/components/energy/CampusMeterSetupModal";
+import { ManualReadingModal } from "@/components/energy/ManualReadingModal";
+import { CsvImportModal } from "@/components/energy/CsvImportModal";
+import { OccupancyLogModal } from "@/components/energy/OccupancyLogModal";
 import type { ClassroomFormInput } from "@/types";
-import { cn } from "@/lib/utils";
 
 export function ClassroomDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const {
     getClassroomById,
-    toggleDevice,
+    campusMeters,
+    campusReadings,
+    campusOccupancyLogs,
+    deleteOccupancyLog,
     updateClassroom,
     deleteClassroom,
-    alerts,
-    recommendations,
   } = useApp();
   const { showToast } = useToast();
 
@@ -36,16 +40,38 @@ export function ClassroomDetailPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const [showMeterModal, setShowMeterModal] = useState(false);
+  const [showManualModal, setShowManualModal] = useState(false);
+  const [showCsvModal, setShowCsvModal] = useState(false);
+  const [showOccModal, setShowOccModal] = useState(false);
+
   const classroom = getClassroomById(id || "");
+
+  const roomMeters = useMemo(
+    () => (classroom ? campusMeters.filter((m) => m.classroomId === classroom.id) : []),
+    [campusMeters, classroom]
+  );
+
+  const roomReadings = useMemo(
+    () =>
+      classroom
+        ? campusReadings.filter(
+            (r) =>
+              r.classroomId === classroom.id ||
+              roomMeters.some((m) => m.id === r.meterId)
+          )
+        : [],
+    [campusReadings, classroom, roomMeters]
+  );
+
+  const roomOccLogs = useMemo(
+    () => (classroom ? campusOccupancyLogs.filter((o) => o.classroomId === classroom.id) : []),
+    [campusOccupancyLogs, classroom]
+  );
 
   if (!classroom) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-md text-center animate-fade-in">
-        <div className="w-14 h-14 rounded-full bg-pale-sky border border-border flex items-center justify-center text-primary">
-          <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
-            meeting_room
-          </span>
-        </div>
         <h2 className="font-display text-headline-md text-on-surface">Classroom Not Found</h2>
         <p className="font-body text-body-md text-on-surface-muted max-w-md">
           The requested classroom could not be found in your institution.
@@ -61,29 +87,8 @@ export function ClassroomDetailPage() {
     );
   }
 
-  const roomTrendData = computeRoomTrendData(classroom);
-  const occPct =
-    classroom.capacity > 0
-      ? Math.min(100, Math.round((classroom.occupancy / classroom.capacity) * 100))
-      : 0;
-  const dailyEstKwh = Math.round(classroom.currentPower * 6.5 * 10) / 10;
-  const powerCapacityKw =
-    classroom.estimatedPowerCapacity ?? Math.max(2, Math.round(classroom.expectedPower * 1.4 * 10) / 10);
-
-  const roomAlerts = alerts.filter(
-    (a) => a.roomId === classroom.id || a.roomName === classroom.name
-  );
-  const roomRecs = recommendations.filter(
-    (r) => r.roomId === classroom.id || r.message.includes(classroom.name)
-  );
-
-  const isHighUsage = classroom.status === "high-usage";
-  const statusPill =
-    classroom.status === "high-usage"
-      ? { label: "High Consumption", cls: "bg-danger-container text-on-danger-container" }
-      : classroom.status === "warning"
-        ? { label: "Potential Wastage", cls: "bg-warning-container text-on-warning-container" }
-        : { label: "Normal", cls: "bg-efficient-container text-on-efficient-container" };
+  const roomTrendData = computeRoomTrendData(classroom, roomReadings);
+  const configuredLoadKw = classroom.expectedPower;
 
   const handleEditSubmit = async (input: ClassroomFormInput) => {
     setIsUpdating(true);
@@ -128,7 +133,6 @@ export function ClassroomDetailPage() {
 
   return (
     <div className="flex flex-col gap-lg animate-fade-in">
-      {/* Contextual Top Actions */}
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <button
           type="button"
@@ -139,44 +143,36 @@ export function ClassroomDetailPage() {
           Back to Classrooms
         </button>
 
-        <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-            sensors
-          </span>
-          Simulated Sensor Readings
+        <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-pale-sky border border-border font-label text-label-sm text-on-surface-muted">
+          Physical IoT Sensors: Not Connected
         </span>
       </div>
 
       {/* Room Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
         <div>
-          <div className="flex flex-wrap items-center gap-sm">
-            <h1 className="font-display text-headline-md md:text-headline-lg-mobile text-on-surface">
-              {classroom.name}
-            </h1>
-            <span className={cn("px-sm py-xs rounded-full font-label text-label-md", statusPill.cls)}>
-              {statusPill.label}
-            </span>
-          </div>
+          <h1 className="font-display text-headline-md md:text-headline-lg-mobile text-on-surface">
+            {classroom.name}
+          </h1>
           <p className="font-body text-body-md text-on-surface-muted mt-xs">
             {classroom.building} · Floor {classroom.floor} · {classroom.roomType} · Max Capacity{" "}
             {classroom.capacity}
           </p>
         </div>
 
-        <div className="flex items-center gap-sm">
+        <div className="flex flex-wrap items-center gap-sm">
           <button
             type="button"
             onClick={() => setIsEditOpen(true)}
-            className="px-md py-sm min-h-[42px] inline-flex items-center gap-xs rounded-[10px] border border-border bg-surface-card text-on-surface font-label text-label-md hover:bg-pale-sky transition-colors"
+            className="px-md py-sm min-h-[40px] inline-flex items-center gap-xs rounded-[10px] border border-border bg-surface-card text-on-surface font-label text-label-md hover:bg-pale-sky"
           >
             <Pencil className="h-4 w-4" />
-            Edit Configuration
+            Edit Room
           </button>
           <button
             type="button"
             onClick={() => setShowDeleteModal(true)}
-            className="px-md py-sm min-h-[42px] inline-flex items-center gap-xs rounded-[10px] border border-danger/30 bg-danger-container text-on-danger-container font-label text-label-md hover:bg-danger/15 transition-colors"
+            className="px-md py-sm min-h-[40px] inline-flex items-center gap-xs rounded-[10px] border border-danger/30 bg-danger-container text-on-danger-container font-label text-label-md hover:bg-danger/15"
           >
             <Trash2 className="h-4 w-4" />
             Delete
@@ -184,279 +180,220 @@ export function ClassroomDetailPage() {
         </div>
       </div>
 
-      {/* 3 Key Metrics */}
+      {/* 3 Metrics */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-md">
         <div className="bg-surface-card border border-border rounded-lg p-lg shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">
-            Current Occupancy (Simulated)
-          </p>
+          <p className="font-label text-label-md text-on-surface-muted">Logged Occupancy</p>
           <p className="font-display text-headline-lg-mobile text-on-surface tabular-nums mt-xs">
-            {occPct}%{" "}
-            <span className="font-body text-body-md text-on-surface-muted font-normal">
-              ({classroom.occupancy} / {classroom.capacity} seats)
-            </span>
+            {classroom.hasOccupancyData
+              ? `${classroom.occupancy} / ${classroom.capacity} seats`
+              : "Unavailable"}
+          </p>
+          <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+            {roomOccLogs.length} timetable/headcount record(s)
+          </p>
+        </div>
+
+        <div className="bg-surface-card border border-border rounded-lg p-lg shadow-sm">
+          <p className="font-label text-label-md text-on-surface-muted">Latest Meter Reading</p>
+          <p className="font-display text-headline-lg-mobile text-primary tabular-nums mt-xs">
+            {classroom.hasMeterData
+              ? `${classroom.latestReadingValue} ${classroom.latestReadingUnit}`
+              : "No readings"}
+          </p>
+          <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+            {roomMeters.length} attached meter(s) · {roomReadings.length} total readings
           </p>
         </div>
 
         <div className="bg-surface-card border border-border rounded-lg p-lg shadow-sm">
           <p className="font-label text-label-md text-on-surface-muted">
-            Daily Energy Consumption
-          </p>
-          <p
-            className={cn(
-              "font-display text-headline-lg-mobile tabular-nums mt-xs",
-              isHighUsage ? "text-on-danger-container" : "text-primary"
-            )}
-          >
-            {dailyEstKwh} kWh{" "}
-            <span className="font-body text-body-sm text-on-surface-muted font-normal">
-              ({classroom.currentPower} kW live)
-            </span>
-          </p>
-        </div>
-
-        <div className="bg-surface-card border border-border rounded-lg p-lg shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">
-            Estimated Power Capacity
+            Configured Fixture Load
           </p>
           <p className="font-display text-headline-lg-mobile text-on-surface tabular-nums mt-xs">
-            {powerCapacityKw} kW
+            {configuredLoadKw} kW
+          </p>
+          <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+            {classroom.lightsCount} Lights · {classroom.fansCount} Fans · {classroom.acCount} AC
           </p>
         </div>
       </section>
 
-      {/* Hourly Consumption Chart + Device Configuration & Simulator */}
+      {/* Meter Data & Occupancy Controls */}
+      <section className="flex flex-wrap items-center gap-sm">
+        <button
+          type="button"
+          onClick={() => setShowMeterModal(true)}
+          className="px-md py-xs min-h-[38px] inline-flex items-center gap-xs rounded-[10px] border border-border bg-surface-card font-label text-label-md text-on-surface hover:bg-pale-sky"
+        >
+          <Plus className="h-4 w-4 text-primary" />
+          Attach Meter
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowManualModal(true)}
+          disabled={roomMeters.length === 0}
+          className="px-md py-xs min-h-[38px] inline-flex items-center gap-xs rounded-[10px] border border-border bg-surface-card font-label text-label-md text-on-surface hover:bg-pale-sky disabled:opacity-50"
+        >
+          <ClipboardEdit className="h-4 w-4 text-primary" />
+          Enter Reading
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowCsvModal(true)}
+          disabled={roomMeters.length === 0}
+          className="px-md py-xs min-h-[38px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue disabled:opacity-50"
+        >
+          <Upload className="h-4 w-4" />
+          Import CSV
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowOccModal(true)}
+          className="px-md py-xs min-h-[38px] inline-flex items-center gap-xs rounded-[10px] border border-border bg-surface-card font-label text-label-md text-on-surface hover:bg-pale-sky"
+        >
+          <Users className="h-4 w-4 text-primary" />
+          Log Occupancy Window
+        </button>
+      </section>
+
+      {/* Chart + Equipment Spec */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-lg">
         <article className="lg:col-span-8 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
           <div className="flex flex-wrap items-center justify-between gap-sm">
             <h2 className="font-display text-headline-sm text-on-surface">
-              Hourly Energy Consumption (kW)
+              Recorded Meter History ({classroom.name})
             </h2>
             <span className="font-label text-label-sm text-on-surface-muted">
-              Simulated Telemetry · Today
+              Latest 24 intervals
             </span>
           </div>
 
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={roomTrendData}
-                margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="roomTrendFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop
-                      offset="5%"
-                      stopColor={isHighUsage ? "#F9EAEA" : "#DCE9EF"}
-                      stopOpacity={0.9}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor={isHighUsage ? "#F9EAEA" : "#DCE9EF"}
-                      stopOpacity={0.1}
-                    />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
-                <XAxis
-                  dataKey="hour"
-                  tick={{ fill: "#526E80", fontSize: 12 }}
-                  axisLine={{ stroke: "#E8E3DA" }}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fill: "#526E80", fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#FFFFFF",
-                    borderColor: "#E8E3DA",
-                    borderRadius: "10px",
-                    fontSize: "12px",
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="expected"
-                  name="Baseline (kW)"
-                  stroke="#7897A9"
-                  strokeWidth={2}
-                  strokeDasharray="4 4"
-                  fill="transparent"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="power"
-                  name="Power (kW)"
-                  stroke={isHighUsage ? "#B94A48" : "#263B4A"}
-                  strokeWidth={2.5}
-                  fill="url(#roomTrendFill)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          {roomTrendData.length === 0 ? (
+            <div className="h-56 rounded-lg border border-dashed border-border bg-surface flex flex-col items-center justify-center p-md text-center">
+              <p className="font-title text-title-md text-on-surface">No meter readings recorded yet</p>
+              <p className="font-body text-body-sm text-on-surface-muted mt-xs max-w-md">
+                Attach a meter and enter manual readings or upload a CSV file to plot measured
+                consumption for {classroom.name}.
+              </p>
+            </div>
+          ) : (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={roomTrendData} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
+                  <XAxis dataKey="hour" tick={{ fill: "#526E80", fontSize: 12 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
+                  <YAxis tick={{ fill: "#526E80", fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
+                  <Area type="monotone" dataKey="power" name={`Measured (${classroom.latestReadingUnit || "kWh"})`} stroke="#263B4A" strokeWidth={2.5} fill="#DCE9EF" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </article>
 
-        {/* Device Configuration & Simulated Controls */}
         <article className="lg:col-span-4 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
           <h2 className="font-display text-headline-sm text-on-surface">
-            Device Configuration
+            Hardware & Fixtures
           </h2>
-
           <ul className="flex flex-col gap-sm">
-            {/* Lights */}
-            <li className="flex items-center justify-between p-sm rounded-md bg-surface border border-border gap-sm">
-              <div className="flex items-center gap-sm min-w-0">
-                <Lightbulb className={cn("h-4 w-4 shrink-0", classroom.lightsOn ? "text-warning" : "text-on-surface-muted")} />
-                <div className="min-w-0">
-                  <p className="font-body text-body-md text-on-surface truncate">
-                    LED Tube Lights
-                  </p>
-                  <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
-                    {classroom.lightsCount} units · {classroom.lightsOn ? "ON" : "OFF"}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDevice(classroom.id, "lightsOn")}
-                disabled={classroom.lightsCount === 0}
-                aria-label={`Toggle lights ${classroom.lightsOn ? "Off" : "On"}`}
-                className={cn(
-                  "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:opacity-40",
-                  classroom.lightsOn ? "bg-primary" : "bg-on-surface-muted/30"
-                )}
-              >
-                <span
-                  className={cn(
-                    "pointer-events-none inline-block h-5 w-5 rounded-full bg-surface-card shadow transition-transform",
-                    classroom.lightsOn ? "translate-x-5" : "translate-x-0"
-                  )}
-                />
-              </button>
+            <li className="flex items-center justify-between p-sm rounded-md bg-surface border border-border">
+              <span className="font-body text-body-md text-on-surface">LED Tube Lights</span>
+              <span className="font-title text-title-md tabular-nums">{classroom.lightsCount} units</span>
             </li>
-
-            {/* Fans */}
-            <li className="flex items-center justify-between p-sm rounded-md bg-surface border border-border gap-sm">
-              <div className="flex items-center gap-sm min-w-0">
-                <Fan className={cn("h-4 w-4 shrink-0", classroom.fansOn ? "text-primary animate-spin" : "text-on-surface-muted")} style={{ animationDuration: "3s" }} />
-                <div className="min-w-0">
-                  <p className="font-body text-body-md text-on-surface truncate">Ceiling Fans</p>
-                  <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
-                    {classroom.fansCount} units · {classroom.fansOn ? "ON" : "OFF"}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDevice(classroom.id, "fansOn")}
-                disabled={classroom.fansCount === 0}
-                aria-label={`Toggle fans ${classroom.fansOn ? "Off" : "On"}`}
-                className={cn(
-                  "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:opacity-40",
-                  classroom.fansOn ? "bg-primary" : "bg-on-surface-muted/30"
-                )}
-              >
-                <span
-                  className={cn(
-                    "pointer-events-none inline-block h-5 w-5 rounded-full bg-surface-card shadow transition-transform",
-                    classroom.fansOn ? "translate-x-5" : "translate-x-0"
-                  )}
-                />
-              </button>
+            <li className="flex items-center justify-between p-sm rounded-md bg-surface border border-border">
+              <span className="font-body text-body-md text-on-surface">Ceiling Fans</span>
+              <span className="font-title text-title-md tabular-nums">{classroom.fansCount} units</span>
             </li>
-
-            {/* AC */}
-            <li className="flex items-center justify-between p-sm rounded-md bg-surface border border-border gap-sm">
-              <div className="flex items-center gap-sm min-w-0">
-                <Wind className={cn("h-4 w-4 shrink-0", classroom.acOn ? "text-efficient" : "text-on-surface-muted")} />
-                <div className="min-w-0">
-                  <p className="font-body text-body-md text-on-surface truncate">Split AC Units</p>
-                  <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
-                    {classroom.acCount} units · {classroom.acOn ? "ON" : "OFF"}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDevice(classroom.id, "acOn")}
-                disabled={classroom.acCount === 0}
-                aria-label={`Toggle AC ${classroom.acOn ? "Off" : "On"}`}
-                className={cn(
-                  "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:opacity-40",
-                  classroom.acOn ? "bg-primary" : "bg-on-surface-muted/30"
-                )}
-              >
-                <span
-                  className={cn(
-                    "pointer-events-none inline-block h-5 w-5 rounded-full bg-surface-card shadow transition-transform",
-                    classroom.acOn ? "translate-x-5" : "translate-x-0"
-                  )}
-                />
-              </button>
+            <li className="flex items-center justify-between p-sm rounded-md bg-surface border border-border">
+              <span className="font-body text-body-md text-on-surface">Split AC Units</span>
+              <span className="font-title text-title-md tabular-nums">{classroom.acCount} units</span>
             </li>
-
             {classroom.otherEquipment && (
-              <li className="flex items-center justify-between p-sm rounded-md bg-surface border border-border gap-sm">
+              <li className="flex items-center justify-between p-sm rounded-md bg-surface border border-border">
                 <span className="font-body text-body-md text-on-surface">Other Equipment</span>
-                <span className="font-body text-body-sm text-on-surface-muted text-right">
-                  {classroom.otherEquipment}
-                </span>
+                <span className="font-body text-body-sm text-on-surface-muted">{classroom.otherEquipment}</span>
               </li>
             )}
           </ul>
-
           <p className="font-body text-body-sm text-on-surface-muted mt-auto">
-            Toggle controls simulate live fixture load changes. ESP32 hardware integration coming soon.
+            Live relay actuator controls are disabled because no physical ESP32 controller is
+            connected to {classroom.name}.
           </p>
         </article>
       </section>
 
-      {/* Recent Alerts & Recommendations */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-lg">
-        <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
-          <h2 className="font-display text-headline-sm text-on-surface">
-            Recent Alerts for {classroom.name}
-          </h2>
-          {roomAlerts.length > 0 ? (
-            roomAlerts.slice(0, 3).map((alert) => (
-              <div
-                key={alert.id}
-                className="p-md rounded-lg bg-danger-container/50 border border-border flex items-center justify-between gap-sm"
-              >
-                <div className="min-w-0">
-                  <p className="font-title text-title-md text-on-surface">{alert.message}</p>
-                  <p className="font-body text-body-sm text-on-surface-muted capitalize">
-                    Severity: {alert.severity}
-                  </p>
-                </div>
-                <Link to="/alerts" className="font-label text-label-md text-primary hover:underline shrink-0">
-                  Review
-                </Link>
-              </div>
-            ))
-          ) : (
-            <p className="font-body text-body-md text-on-surface-muted">
-              No active energy alerts recorded for {classroom.name}.
+      {/* Occupancy Logs Table */}
+      <section className="bg-surface-card border border-border rounded-lg shadow-sm overflow-hidden">
+        <div className="p-lg border-b border-border flex items-center justify-between">
+          <div>
+            <h2 className="font-display text-headline-sm text-on-surface">
+              Logged Occupancy & Timetable Intervals
+            </h2>
+            <p className="font-body text-body-sm text-on-surface-muted">
+              Stored independently of meter readings and matched strictly by timestamp overlap.
             </p>
-          )}
-        </article>
-
-        <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
-          <h2 className="font-display text-headline-sm text-on-surface">Recommendation</h2>
-          <p className="font-body text-body-md text-on-surface-muted">
-            {roomRecs[0]?.suggestedAction ||
-              `${classroom.name} equipment utilization is balanced for ${classroom.roomType} occupancy thresholds.`}
-          </p>
-          <Link
-            to="/recommendations"
-            className="font-label text-label-md text-primary hover:underline w-fit mt-auto"
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowOccModal(true)}
+            className="font-label text-label-md text-primary hover:underline"
           >
-            Open AI Recommendations →
-          </Link>
-        </article>
+            + Log Window
+          </button>
+        </div>
+
+        {roomOccLogs.length === 0 ? (
+          <div className="p-lg text-center font-body text-body-md text-on-surface-muted">
+            No occupancy logs recorded for {classroom.name}. Idle energy metrics remain unavailable
+            until overlapping logs are added.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-border bg-surface">
+                  <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Interval Start</th>
+                  <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Interval End</th>
+                  <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Occupants</th>
+                  <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Status</th>
+                  <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Notes</th>
+                  <th className="px-md py-sm font-label text-label-md text-on-surface-muted text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {roomOccLogs.map((log) => (
+                  <tr key={log.id} className="hover:bg-pale-sky/40">
+                    <td className="px-md py-sm font-mono text-[12px]">
+                      {new Date(log.intervalStart).toLocaleString()}
+                    </td>
+                    <td className="px-md py-sm font-mono text-[12px]">
+                      {new Date(log.intervalEnd).toLocaleString()}
+                    </td>
+                    <td className="px-md py-sm font-title text-title-md tabular-nums">
+                      {log.occupantsCount}
+                    </td>
+                    <td className="px-md py-sm font-body text-body-sm capitalize">
+                      {log.occupancyStatus}
+                    </td>
+                    <td className="px-md py-sm font-body text-body-sm text-on-surface-muted">
+                      {log.scheduleLabel || "—"}
+                    </td>
+                    <td className="px-md py-sm text-right">
+                      <button
+                        type="button"
+                        onClick={() => deleteOccupancyLog(log.id)}
+                        className="font-label text-label-sm text-danger hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <ClassroomFormModal
@@ -466,7 +403,6 @@ export function ClassroomDetailPage() {
         onSubmit={handleEditSubmit}
         onClose={() => setIsEditOpen(false)}
       />
-
       {showDeleteModal && (
         <ConfirmModal
           title={`Delete ${classroom.name}?`}
@@ -477,6 +413,26 @@ export function ClassroomDetailPage() {
           onCancel={() => setShowDeleteModal(false)}
         />
       )}
+      <CampusMeterSetupModal
+        isOpen={showMeterModal}
+        defaultClassroomId={classroom.id}
+        onClose={() => setShowMeterModal(false)}
+      />
+      <ManualReadingModal
+        isOpen={showManualModal}
+        defaultMeterId={roomMeters[0]?.id ?? null}
+        onClose={() => setShowManualModal(false)}
+      />
+      <CsvImportModal
+        isOpen={showCsvModal}
+        defaultMeterId={roomMeters[0]?.id ?? null}
+        onClose={() => setShowCsvModal(false)}
+      />
+      <OccupancyLogModal
+        isOpen={showOccModal}
+        defaultClassroomId={classroom.id}
+        onClose={() => setShowOccModal(false)}
+      />
     </div>
   );
 }

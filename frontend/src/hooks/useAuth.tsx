@@ -12,7 +12,6 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { College, Profile, ProfileUpdate } from "@/types/database";
 import { profileService } from "@/services/profileService";
 import { collegeService } from "@/services/collegeService";
-import { telemetrySimulator } from "@/services/telemetrySimulator";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -88,7 +87,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!currentUser) {
       setProfile(null);
       setCollege(null);
-      telemetrySimulator.reset();
       if (seq === loadSeqRef.current) {
         setLoading(false);
       }
@@ -219,9 +217,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(newSession);
       const currentUser = newSession?.user ?? null;
       setUser(currentUser);
-      if (event === "SIGNED_OUT") {
-        telemetrySimulator.reset();
-      }
       loadUserWorkspace(currentUser);
     });
 
@@ -263,7 +258,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("Sign-out error:", error.message);
       throw error;
     }
-    telemetrySimulator.reset();
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("wattwise-data-mode");
+    }
     setSession(null);
     setUser(null);
     setProfile(null);

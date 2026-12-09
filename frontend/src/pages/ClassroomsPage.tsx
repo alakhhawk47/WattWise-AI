@@ -6,36 +6,15 @@ import { useApp } from "@/context/AppContext";
 import { useToast } from "@/components/ui/Toast";
 import { ClassroomFormModal } from "@/components/classrooms/ClassroomFormModal";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import type { Classroom, ClassroomFormInput, ClassroomStatus } from "@/types";
+import type { Classroom, ClassroomFormInput } from "@/types";
 import type { RoomType } from "@/types/database";
 import { cn } from "@/lib/utils";
-
-function getStatusPill(status: ClassroomStatus) {
-  if (status === "high-usage") {
-    return {
-      label: "High Consumption",
-      cls: "bg-danger-container text-on-danger-container",
-      energyCls: "text-on-danger-container",
-    };
-  }
-  if (status === "warning") {
-    return {
-      label: "Potential Wastage",
-      cls: "bg-warning-container text-on-warning-container",
-      energyCls: "text-on-warning-container",
-    };
-  }
-  return {
-    label: "Normal",
-    cls: "bg-mist-blue text-on-mist-blue",
-    energyCls: "text-primary",
-  };
-}
 
 export function ClassroomsPage() {
   const { college } = useAuth();
   const {
     classrooms,
+    campusMeters,
     searchQuery,
     setSearchQuery,
     addClassroom,
@@ -44,7 +23,6 @@ export function ClassroomsPage() {
   } = useApp();
   const { showToast } = useToast();
 
-  const [statusFilter, setStatusFilter] = useState<ClassroomStatus | "all">("all");
   const [buildingFilter, setBuildingFilter] = useState<string>("all");
   const [roomTypeFilter, setRoomTypeFilter] = useState<RoomType | "all">("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -66,22 +44,13 @@ export function ClassroomsPage() {
 
   const summary = useMemo(() => {
     const totalCapacity = classrooms.reduce((s, r) => s + r.capacity, 0);
-    const avgOcc =
-      classrooms.length > 0
-        ? Math.round(
-            classrooms.reduce((s, r) => {
-              const pct = r.capacity > 0 ? Math.min(100, (r.occupancy / r.capacity) * 100) : 0;
-              return s + pct;
-            }, 0) / classrooms.length
-          )
-        : 0;
-    const highLoad = classrooms.filter((r) => r.status === "high-usage").length;
-    return { totalCapacity, avgOcc, highLoad };
+    const meteredRooms = classrooms.filter((r) => r.hasMeterData).length;
+    const roomsWithOcc = classrooms.filter((r) => r.hasOccupancyData).length;
+    return { totalCapacity, meteredRooms, roomsWithOcc };
   }, [classrooms]);
 
   const filteredClassrooms = useMemo(() => {
     return classrooms.filter((room) => {
-      const matchesStatus = statusFilter === "all" || room.status === statusFilter;
       const matchesBuilding = buildingFilter === "all" || room.building === buildingFilter;
       const matchesType = roomTypeFilter === "all" || room.roomType === roomTypeFilter;
       const q = searchQuery.trim().toLowerCase();
@@ -89,11 +58,10 @@ export function ClassroomsPage() {
         !q ||
         room.name.toLowerCase().includes(q) ||
         room.building.toLowerCase().includes(q) ||
-        room.roomType.toLowerCase().includes(q) ||
-        room.status.toLowerCase().includes(q);
-      return matchesStatus && matchesBuilding && matchesType && matchesSearch;
+        room.roomType.toLowerCase().includes(q);
+      return matchesBuilding && matchesType && matchesSearch;
     });
-  }, [classrooms, statusFilter, buildingFilter, roomTypeFilter, searchQuery]);
+  }, [classrooms, buildingFilter, roomTypeFilter, searchQuery]);
 
   const handleOpenAdd = () => {
     setEditingRoom(null);
@@ -150,7 +118,7 @@ export function ClassroomsPage() {
       }
       showToast({
         title: "Classroom Deleted",
-        message: `${deletingRoom.name} and its associated alerts were removed.`,
+        message: `${deletingRoom.name} was removed.`,
         type: "info",
       });
       setDeletingRoom(null);
@@ -167,14 +135,14 @@ export function ClassroomsPage() {
 
   return (
     <div className="flex flex-col gap-lg animate-fade-in">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
         <div>
           <h1 className="font-display text-headline-md md:text-headline-lg-mobile text-on-surface">
             Your Campus Spaces
           </h1>
           <p className="font-body text-body-md text-on-surface-muted mt-xs">
-            Manage classrooms and learning spaces across {college?.institution_name || "your institution"}.
+            Manage classrooms, electrical capacities, and attached meters for{" "}
+            {college?.institution_name || "your institution"}.
           </p>
         </div>
 
@@ -197,27 +165,27 @@ export function ClassroomsPage() {
           </p>
         </div>
         <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Total Capacity</p>
+          <p className="font-label text-label-md text-on-surface-muted">Total Seat Capacity</p>
           <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
             {summary.totalCapacity}{" "}
             <span className="font-body text-body-sm text-on-surface-muted font-normal">seats</span>
           </p>
         </div>
         <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Average Occupancy</p>
+          <p className="font-label text-label-md text-on-surface-muted">Rooms with Meter Data</p>
           <p className="font-display text-headline-md text-primary tabular-nums mt-xs">
-            {summary.avgOcc}%
+            {summary.meteredRooms} / {classrooms.length}
           </p>
         </div>
         <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">High Consumption Rooms</p>
-          <p className="font-display text-headline-md text-on-danger-container tabular-nums mt-xs">
-            {summary.highLoad < 10 ? `0${summary.highLoad}` : summary.highLoad}
+          <p className="font-label text-label-md text-on-surface-muted">Rooms with Occupancy Logs</p>
+          <p className="font-display text-headline-md text-efficient tabular-nums mt-xs">
+            {summary.roomsWithOcc} / {classrooms.length}
           </p>
         </div>
       </section>
 
-      {/* Filter & View Toggle Bar */}
+      {/* Filter Bar */}
       <section className="bg-surface-card border border-border rounded-lg p-md flex flex-col lg:flex-row lg:items-center justify-between gap-md">
         <div className="flex flex-wrap items-center gap-sm flex-1">
           <div className="relative flex-1 min-w-[200px] max-w-xs">
@@ -273,18 +241,6 @@ export function ClassroomsPage() {
             <option value="Seminar Hall">Seminar Hall</option>
             <option value="Other">Other</option>
           </select>
-
-          <select
-            aria-label="Filter by status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as ClassroomStatus | "all")}
-            className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
-          >
-            <option value="all">All Statuses</option>
-            <option value="normal">Normal / Efficient</option>
-            <option value="warning">Potential Wastage</option>
-            <option value="high-usage">High Consumption</option>
-          </select>
         </div>
 
         <div className="inline-flex rounded-[10px] bg-surface border border-border p-xs w-fit shrink-0">
@@ -321,22 +277,15 @@ export function ClassroomsPage() {
         </div>
       </section>
 
-      {/* Content: Empty / Filtered Empty / Grid / List */}
       {classrooms.length === 0 ? (
         <section className="rounded-lg border border-dashed border-border bg-surface-card p-2xl text-center flex flex-col items-center justify-center gap-md">
-          <div className="w-14 h-14 rounded-full bg-pale-sky border border-border flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
-              meeting_room
-            </span>
-          </div>
-          <div className="max-w-md space-y-xs">
-            <h2 className="font-display text-headline-md text-on-surface">
-              No classrooms configured yet.
-            </h2>
-            <p className="font-body text-body-md text-on-surface-muted">
-              Add classrooms with buildings, capacity, and fixtures to monitor live energy usage.
-            </p>
-          </div>
+          <h2 className="font-display text-headline-md text-on-surface">
+            No classrooms added yet.
+          </h2>
+          <p className="font-body text-body-md text-on-surface-muted max-w-md">
+            Configure your buildings and classrooms so meters, manual readings, CSV imports, and
+            timetable logs can attach cleanly.
+          </p>
           <button
             type="button"
             onClick={handleOpenAdd}
@@ -349,16 +298,12 @@ export function ClassroomsPage() {
       ) : filteredClassrooms.length === 0 ? (
         <section className="rounded-lg border border-border bg-surface-card p-xl text-center space-y-sm">
           <p className="font-title text-title-lg text-on-surface">No matching classrooms</p>
-          <p className="font-body text-body-md text-on-surface-muted">
-            Try clearing or adjusting your building, room type, or search filters.
-          </p>
           <button
             type="button"
             onClick={() => {
               setSearchQuery("");
               setBuildingFilter("all");
               setRoomTypeFilter("all");
-              setStatusFilter("all");
             }}
             className="px-md py-xs rounded-[10px] border border-border font-label text-label-md text-primary hover:bg-pale-sky"
           >
@@ -368,13 +313,7 @@ export function ClassroomsPage() {
       ) : viewMode === "grid" ? (
         <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-lg">
           {filteredClassrooms.map((room) => {
-            const occPct =
-              room.capacity > 0
-                ? Math.min(100, Math.round((room.occupancy / room.capacity) * 100))
-                : 0;
-            const estKwh = Math.round(room.currentPower * 6.5 * 10) / 10;
-            const pill = getStatusPill(room.status);
-
+            const linkedMeters = campusMeters.filter((m) => m.classroomId === room.id).length;
             return (
               <article
                 key={room.id}
@@ -392,30 +331,37 @@ export function ClassroomsPage() {
                   <span
                     className={cn(
                       "px-sm py-xs rounded-full font-label text-[11px] font-semibold shrink-0",
-                      pill.cls
+                      room.hasMeterData
+                        ? "bg-efficient-container text-on-efficient-container"
+                        : "bg-pale-sky text-on-surface-muted"
                     )}
                   >
-                    {pill.label}
+                    {room.hasMeterData ? "Metered" : "No Readings"}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-sm bg-surface rounded-md p-md border border-border">
                   <div>
-                    <p className="font-body text-body-sm text-on-surface-muted">Occupancy</p>
+                    <p className="font-body text-body-sm text-on-surface-muted">Logged Occupancy</p>
                     <p className="font-title text-title-md text-on-surface tabular-nums">
-                      {occPct}% ({room.occupancy}/{room.capacity})
+                      {room.hasOccupancyData
+                        ? `${room.occupancy} / ${room.capacity}`
+                        : `Not logged (cap ${room.capacity})`}
                     </p>
                   </div>
                   <div>
-                    <p className="font-body text-body-sm text-on-surface-muted">Energy Usage</p>
-                    <p className={cn("font-title text-title-md tabular-nums", pill.energyCls)}>
-                      {estKwh} kWh
+                    <p className="font-body text-body-sm text-on-surface-muted">Latest Reading</p>
+                    <p className="font-title text-title-md text-primary tabular-nums">
+                      {room.hasMeterData
+                        ? `${room.latestReadingValue} ${room.latestReadingUnit}`
+                        : "Awaiting data"}
                     </p>
                   </div>
                 </div>
 
                 <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
-                  {room.lightsCount} Lights · {room.fansCount} Fans · {room.acCount} AC Units
+                  {room.lightsCount} Lights · {room.fansCount} Fans · {room.acCount} AC ·{" "}
+                  {linkedMeters} Meter(s)
                 </p>
 
                 <div className="flex items-center justify-between gap-sm pt-sm border-t border-border">
@@ -423,7 +369,7 @@ export function ClassroomsPage() {
                     to={`/classrooms/${room.id}`}
                     className="font-label text-label-md text-primary hover:underline"
                   >
-                    View Details →
+                    Open Space & Meters →
                   </Link>
                   <div className="flex items-center gap-xs">
                     <button
@@ -453,93 +399,55 @@ export function ClassroomsPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-border bg-pale-sky">
-                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">
-                  Classroom
-                </th>
-                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">
-                  Building & Floor
-                </th>
-                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">
-                  Type
-                </th>
-                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">
-                  Occupancy
-                </th>
-                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">
-                  Energy
-                </th>
-                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">
-                  Status
-                </th>
-                <th className="px-md py-sm font-label text-label-md text-on-surface-muted text-right">
-                  Actions
-                </th>
+                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Classroom</th>
+                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Building & Floor</th>
+                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Type</th>
+                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Logged Occupancy</th>
+                <th className="px-md py-sm font-label text-label-md text-on-surface-muted">Latest Reading</th>
+                <th className="px-md py-sm font-label text-label-md text-on-surface-muted text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {filteredClassrooms.map((room) => {
-                const occPct =
-                  room.capacity > 0
-                    ? Math.min(100, Math.round((room.occupancy / room.capacity) * 100))
-                    : 0;
-                const estKwh = Math.round(room.currentPower * 6.5 * 10) / 10;
-                const pill = getStatusPill(room.status);
-                return (
-                  <tr key={room.id} className="hover:bg-pale-sky/40 transition-colors">
-                    <td className="px-md py-md font-title text-title-md text-on-surface">
-                      {room.name}
-                    </td>
-                    <td className="px-md py-md font-body text-body-md text-on-surface-muted">
-                      {room.building} · Floor {room.floor}
-                    </td>
-                    <td className="px-md py-md font-body text-body-md text-on-surface-muted">
-                      {room.roomType}
-                    </td>
-                    <td className="px-md py-md font-body text-body-md tabular-nums">
-                      {occPct}% ({room.occupancy}/{room.capacity})
-                    </td>
-                    <td className={cn("px-md py-md font-title text-title-md tabular-nums", pill.energyCls)}>
-                      {estKwh} kWh
-                    </td>
-                    <td className="px-md py-md">
-                      <span
-                        className={cn(
-                          "px-sm py-xs rounded-full font-label text-[11px] font-semibold",
-                          pill.cls
-                        )}
+              {filteredClassrooms.map((room) => (
+                <tr key={room.id} className="hover:bg-pale-sky/40 transition-colors">
+                  <td className="px-md py-md font-title text-title-md text-on-surface">{room.name}</td>
+                  <td className="px-md py-md font-body text-body-md text-on-surface-muted">
+                    {room.building} · Floor {room.floor}
+                  </td>
+                  <td className="px-md py-md font-body text-body-md text-on-surface-muted">{room.roomType}</td>
+                  <td className="px-md py-md font-body text-body-md tabular-nums">
+                    {room.hasOccupancyData ? `${room.occupancy}/${room.capacity}` : "Not logged"}
+                  </td>
+                  <td className="px-md py-md font-title text-title-md text-primary tabular-nums">
+                    {room.hasMeterData
+                      ? `${room.latestReadingValue} ${room.latestReadingUnit}`
+                      : "Awaiting data"}
+                  </td>
+                  <td className="px-md py-md text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-xs">
+                      <Link to={`/classrooms/${room.id}`} className="font-label text-label-md text-primary hover:underline mr-sm">
+                        Details
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(room)}
+                        aria-label={`Edit ${room.name}`}
+                        className="p-1.5 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-pale-sky"
                       >
-                        {pill.label}
-                      </span>
-                    </td>
-                    <td className="px-md py-md text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-xs">
-                        <Link
-                          to={`/classrooms/${room.id}`}
-                          className="font-label text-label-md text-primary hover:underline mr-sm"
-                        >
-                          Details
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(room)}
-                          aria-label={`Edit ${room.name}`}
-                          className="p-1.5 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-pale-sky"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingRoom(room)}
-                          aria-label={`Delete ${room.name}`}
-                          className="p-1.5 rounded-sm text-on-surface-muted hover:text-danger hover:bg-danger-container/60"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingRoom(room)}
+                        aria-label={`Delete ${room.name}`}
+                        className="p-1.5 rounded-sm text-on-surface-muted hover:text-danger hover:bg-danger-container/60"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </section>
@@ -559,7 +467,7 @@ export function ClassroomsPage() {
       {deletingRoom && (
         <ConfirmModal
           title={`Delete ${deletingRoom.name}?`}
-          description={`This permanently removes ${deletingRoom.name} (${deletingRoom.building}) and its active alerts from your campus.`}
+          description={`This permanently removes ${deletingRoom.name} (${deletingRoom.building}) from your institution.`}
           confirmLabel="Delete Classroom"
           isLoading={isDeleting}
           onConfirm={handleConfirmDelete}

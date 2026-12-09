@@ -1,84 +1,78 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { Recommendation, Classroom } from "@/types";
+import type { StatisticalAnalysisResult } from "@/services/statisticalAnalyticsService";
 
-export function buildDynamicRecommendationsFromClassrooms(
-  collegeId: string,
-  classrooms: Classroom[]
+/**
+ * Generates explainable rule-based efficiency notes strictly from measured Median + IQR analysis
+ * and logged occupancy overlaps. Never claims a trained ML model or invents numbers.
+ */
+export function buildStatisticalInsights(
+  analysis: StatisticalAnalysisResult | null,
+  collegeId?: string | null
 ): Recommendation[] {
-  if (classrooms.length === 0) return [];
+  if (!analysis || analysis.totalReadings === 0) return [];
 
   const recs: Recommendation[] = [];
 
-  classrooms.forEach((room) => {
-    const equipmentParts: string[] = [];
-    if (room.lightsCount > 0) equipmentParts.push(`${room.lightsCount} lights`);
-    if (room.fansCount > 0) equipmentParts.push(`${room.fansCount} fans`);
-    if (room.acCount > 0) equipmentParts.push(`${room.acCount} AC unit${room.acCount > 1 ? "s" : ""}`);
-    const equipSummary = equipmentParts.join(", ") || "configured devices";
+  if (analysis.anomalies.length > 0) {
+    const top = analysis.anomalies[0];
+    const excess = Math.max(0, Math.round((top.measuredValue - top.historicalMedian) * 100) / 100);
+    recs.push({
+      id: `stat-rec-peak-${top.id}`,
+      collegeId: collegeId ?? undefined,
+      roomId: top.classroomId || undefined,
+      message: `Inspect high-deviation interval in ${analysis.buildingName} (${top.localDayLabel})`,
+      type: "alert",
+      problem: `${analysis.buildingName} recorded ${top.measuredValue} ${top.unit} during hour ${String(top.localHour).padStart(2, "0")}:00 (${top.timezone}).`,
+      reason: top.explanation,
+      suggestedAction: `Audit HVAC and equipment schedules around ${String(top.localHour).padStart(2, "0")}:00 local time (${analysis.timezone}).`,
+      estimatedSaving:
+        analysis.unit === "kWh" ? `${excess} kWh for flagged interval` : `${excess} kW above median`,
+      priority: top.severity === "critical" ? "Critical" : "High",
+      expectedImpact: `${analysis.anomalies.length} statistically anomalous interval(s) identified via Median + 1.5×IQR.`,
+    });
+  } else if (analysis.baselineByHour.some((b) => b.hasSufficientSamples)) {
+    recs.push({
+      id: `stat-rec-clean-${analysis.meterId}`,
+      collegeId: collegeId ?? undefined,
+      message: `${analysis.buildingName} has zero Median+IQR anomalies across ${analysis.totalReadings} readings.`,
+      type: "positive",
+      problem: `No readings exceeded Q3 + 1.5×IQR in ${analysis.buildingName}.`,
+      reason: analysis.methodologyNote,
+      suggestedAction: "Continue logging periodic intervals and occupancy schedules.",
+      estimatedSaving: "Baseline stable",
+      priority: "Low",
+      expectedImpact: "Verified consistent consumption across sampled local hours.",
+    });
+  }
 
-    if (room.acCount > 0 && (room.status === "high-usage" || room.currentPower > room.expectedPower * 1.25)) {
-      const estSave = Math.max(0.8, Math.round(room.acCount * 1.3 * 10) / 10);
-      recs.push({
-        id: `sim-rec-ac-${room.id}`,
-        collegeId,
-        roomId: room.id,
-        message: `Optimize ${room.acCount} AC unit${room.acCount > 1 ? "s" : ""} in ${room.name} (${room.building}) — current load ${room.currentPower} kW exceeds ${room.expectedPower} kW baseline.`,
-        type: "alert",
-        problem: `${room.name} (${room.roomType}) is drawing ${room.currentPower} kW with ${room.occupancy}/${room.capacity} occupancy.`,
-        reason: `Cooling and ${equipSummary} running above expected efficiency curve.`,
-        suggestedAction: `Set AC thermostat to 24°C eco-schedule and enable occupancy-linked shutoff in ${room.name}.`,
-        estimatedSaving: `${estSave} kWh/day`,
-        priority: room.status === "high-usage" ? "Critical" : "High",
-        expectedImpact: `Reduce ${room.name} HVAC energy waste by 22–32% during partial occupancy.`,
-      });
-    } else if (room.occupancy < Math.max(5, Math.round(room.capacity * 0.2)) && (room.lightsOn || room.fansOn)) {
-      const estSave = Math.max(0.4, Math.round((room.lightsCount * 0.08 + room.fansCount * 0.12) * 10) / 10);
-      recs.push({
-        id: `sim-rec-occ-${room.id}`,
-        collegeId,
-        roomId: room.id,
-        message: `Low occupancy (${room.occupancy}/${room.capacity}) in ${room.name} — dim ${room.lightsCount} lights or reduce fan zones.`,
-        type: "optimization",
-        problem: `${room.name} has active ${equipSummary} while occupancy is below 20% of capacity.`,
-        reason: `Full-room lighting/fan circuit active despite low student presence.`,
-        suggestedAction: `Switch ${room.name} to zoned lighting/fan control when occupancy is under 20%.`,
-        estimatedSaving: `${estSave} kWh/day`,
-        priority: "Medium",
-        expectedImpact: `Cut idle classroom consumption in ${room.building} by 15–25%.`,
-      });
-    } else if (room.status === "normal") {
-      recs.push({
-        id: `sim-rec-ok-${room.id}`,
-        collegeId,
-        roomId: room.id,
-        message: `${room.name} (${room.building}) is operating efficiently at ${room.currentPower} kW.`,
-        type: "positive",
-        problem: `No anomaly — ${room.name} is operating within expected ${room.expectedPower} kW threshold.`,
-        reason: `Balanced load across ${equipSummary} for ${room.occupancy}/${room.capacity} occupancy.`,
-        suggestedAction: `Keep ${room.name} schedule as benchmark for other ${room.roomType.toLowerCase()} spaces.`,
-        estimatedSaving: "Already optimal",
-        priority: "Low",
-        expectedImpact: `Maintains peak sustainability score across ${room.building}.`,
-      });
-    }
-  });
+  if (analysis.idleReport.available && (analysis.idleReport.idleEnergyTotal ?? 0) > 0) {
+    recs.push({
+      id: `stat-rec-idle-${analysis.meterId}`,
+      collegeId: collegeId ?? undefined,
+      message: `${analysis.idleReport.idleEnergyTotal} ${analysis.idleReport.unit} consumed during ${analysis.idleReport.vacantIntervalsCount} logged vacant intervals.`,
+      type: "optimization",
+      problem: `Energy draw detected during periods confirmed vacant by occupancy logs.`,
+      reason: analysis.idleReport.reason,
+      suggestedAction: "Review base-load equipment shutdowns outside scheduled sessions.",
+      estimatedSaving: `Up to ${analysis.idleReport.idleEnergyTotal} ${analysis.idleReport.unit} verified idle draw`,
+      priority: "High",
+      expectedImpact: "Derived directly from overlapping occupancy logs and interval kWh readings.",
+    });
+  }
 
-  // Sort high priority first
-  const order: Record<string, number> = { Critical: 0, High: 1, Medium: 2, Low: 3 };
-  return recs.sort((a, b) => order[a.priority] - order[b.priority]).slice(0, 8);
+  return recs;
 }
 
 export const recommendationService = {
-  /**
-   * Fetch AI recommendations scoped strictly to the user's college,
-   * enriched with dynamic classroom-specific recommendations.
-   */
   async getRecommendations(
     collegeId?: string | null,
-    classrooms: Classroom[] = []
+    classrooms: Classroom[] = [],
+    analysis: StatisticalAnalysisResult | null = null
   ): Promise<Recommendation[]> {
-    if (!isSupabaseConfigured || !collegeId || classrooms.length === 0) {
-      return [];
+    const statistical = buildStatisticalInsights(analysis, collegeId);
+    if (!isSupabaseConfigured || !collegeId) {
+      return statistical;
     }
 
     const validRoomIds = new Set(classrooms.map((c) => c.id));
@@ -97,45 +91,27 @@ export const recommendationService = {
               .filter((row: any) => !row.classroom_id || validRoomIds.has(row.classroom_id))
               .map((row: any) => {
                 const room = classrooms.find((c) => c.id === row.classroom_id);
-                const roomName = row.classrooms?.room_code || room?.name || "Classroom";
-                const priority = row.priority as "Low" | "Medium" | "High" | "Critical";
-                const recType =
-                  priority === "Critical" || priority === "High"
-                    ? "alert"
-                    : priority === "Low"
-                    ? "positive"
-                    : "optimization";
-
-                let estimatedSaving = row.estimated_savings || "1.5 kWh/day";
-                if (room && room.currentPower > 0) {
-                  const calculatedKwh = Math.round(room.currentPower * 0.35 * 10) / 10;
-                  estimatedSaving = `${calculatedKwh > 0 ? calculatedKwh : 0.8} kWh/day`;
-                }
-
+                const roomName = row.classrooms?.room_code || room?.name || "Campus";
                 return {
                   id: row.id,
                   collegeId,
-                  roomId: row.classroom_id || undefined,
-                  message: row.recommendation,
-                  type: recType,
-                  problem: `Identified efficiency opportunity in ${roomName}.`,
-                  reason: `Energy draw relative to ${room?.capacity ?? 40}-seat capacity and live simulated occupancy.`,
+                  roomId: row.classroom_id ?? undefined,
+                  message: `${roomName}: ${row.recommendation}`,
+                  type: row.status === "applied" ? "positive" : "optimization",
+                  problem: `Recorded campus recommendation for ${roomName}`,
+                  reason: "Saved institutional energy insight.",
                   suggestedAction: row.recommendation,
-                  estimatedSaving,
-                  priority,
-                  expectedImpact: `Reduce energy waste and optimize operations for ${roomName}.`,
+                  estimatedSaving: row.estimated_savings || "Tracked",
+                  priority: (row.priority as "Low" | "Medium" | "High" | "Critical") || "Medium",
+                  expectedImpact: `Applies to ${roomName}.`,
                 };
               })
           : [];
 
-      const dynamicRecs = buildDynamicRecommendationsFromClassrooms(collegeId, classrooms);
-      if (dbRecs.length === 0) return dynamicRecs;
-
-      const merged = [...dbRecs, ...dynamicRecs];
-      return merged.slice(0, 8);
+      return [...statistical, ...dbRecs];
     } catch (err) {
-      console.warn("⚠️ Exception fetching recommendations:", err);
-      return buildDynamicRecommendationsFromClassrooms(collegeId, classrooms);
+      console.warn("⚠️ Recommendations fetch notice:", err);
+      return statistical;
     }
   },
 };
