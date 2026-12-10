@@ -14,6 +14,7 @@ import {
 import { Building2, Compass, Info, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useApp } from "@/context/AppContext";
+import { getDisplayBuildingName } from "@/utils/demoBuildingNames";
 import { cn } from "@/lib/utils";
 
 function formatZonedShort(iso?: string | null, timeZone = "UTC"): string {
@@ -131,6 +132,10 @@ export function AnalyticsPage() {
   }, [isDemo, campusReadings, campusMeters]);
 
   const activeUnit = activeAnalysis?.unit || activeMeter?.unit || "kWh";
+  const isHourlyKwh = (activeAnalysis?.measurementType || activeMeter?.measurementType) === "hourly_kwh";
+  const displayBuildingName = isDemo
+    ? getDisplayBuildingName(activeMeter?.buildingName, activeMeter?.originalBuildingId)
+    : activeMeter?.buildingName || "Campus Meter";
   const showVacantCard = Boolean(
     activeAnalysis?.idleReport.available && (activeAnalysis.idleReport.vacantIntervalsCount ?? 0) > 0
   );
@@ -207,7 +212,10 @@ export function AnalyticsPage() {
               ) : (
                 activeMeters.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.buildingName} ({m.unit})
+                    {isDemo
+                      ? getDisplayBuildingName(m.buildingName, m.originalBuildingId)
+                      : m.buildingName}{" "}
+                    ({m.unit})
                   </option>
                 ))
               )}
@@ -217,7 +225,7 @@ export function AnalyticsPage() {
           {activeMeter && verifiedStart && verifiedEnd && (
             <span className="font-body text-body-sm text-on-surface-muted">
               {formatZonedShort(verifiedStart, activeTimezone)} –{" "}
-              {formatZonedShort(verifiedEnd, activeTimezone)} ({activeTimezone})
+              {formatZonedShort(verifiedEnd, activeTimezone)}
             </span>
           )}
         </div>
@@ -277,7 +285,7 @@ export function AnalyticsPage() {
               showVacantCard ? "lg:grid-cols-4" : "lg:grid-cols-3"
             )}
           >
-            <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+            <div className="min-w-0 bg-surface-card border border-border rounded-lg p-md shadow-sm">
               <p className="font-label text-label-md text-on-surface-muted">
                 {activeAnalysis.totalConsumption !== null ? "Total Energy" : "Average Reading"}
               </p>
@@ -291,20 +299,25 @@ export function AnalyticsPage() {
               </p>
             </div>
 
-            <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+            <div className="min-w-0 bg-surface-card border border-border rounded-lg p-md shadow-sm">
               <p className="font-label text-label-md text-on-surface-muted">
-                {activeAnalysis.totalConsumption !== null ? "Daily Average" : "Typical Reading"}
+                {activeAnalysis.totalConsumption !== null
+                  ? "Average Daily Energy"
+                  : "Average Reading"}
               </p>
               <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
                 {dailyAvg.toLocaleString()} {activeUnit}
               </p>
               <p className="font-body text-body-sm text-on-surface-muted">
-                Hourly typical: {activeAnalysis.medianValue} {activeUnit}
+                {isHourlyKwh ? "Typical hourly reading" : "Typical reading"}:{" "}
+                {activeAnalysis.medianValue} {activeUnit}
               </p>
             </div>
 
-            <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-              <p className="font-label text-label-md text-on-surface-muted">Peak Consumption</p>
+            <div className="min-w-0 bg-surface-card border border-border rounded-lg p-md shadow-sm">
+              <p className="font-label text-label-md text-on-surface-muted">
+                {isHourlyKwh ? "Peak Hourly Usage" : "Peak Reading"}
+              </p>
               <p className="font-display text-headline-md text-on-danger-container tabular-nums mt-xs">
                 {activeAnalysis.peakValue} {activeUnit}
               </p>
@@ -329,13 +342,13 @@ export function AnalyticsPage() {
           {/* Charts */}
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
             {/* Daily Trend */}
-            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <article className="min-w-0 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
               <div>
                 <h2 className="font-display text-headline-sm text-on-surface">
                   Daily Consumption Trend
                 </h2>
                 <p className="font-body text-body-sm text-on-surface-muted">
-                  Measured daily totals vs typical baseline ({activeTimezone})
+                  {displayBuildingName} · Measured daily totals vs typical baseline ({activeUnit})
                 </p>
               </div>
               <div className="h-60 w-full">
@@ -353,13 +366,13 @@ export function AnalyticsPage() {
             </article>
 
             {/* Hourly Consumption Profile */}
-            <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <article className="min-w-0 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
               <div>
                 <h2 className="font-display text-headline-sm text-on-surface">
-                  Hourly Usage Pattern ({activeTimezone})
+                  Hourly Usage Pattern
                 </h2>
                 <p className="font-body text-body-sm text-on-surface-muted">
-                  Typical hourly load compared against expected upper threshold
+                  Typical hourly load compared against expected upper threshold ({activeUnit})
                 </p>
               </div>
               <div className="h-60 w-full">
@@ -532,9 +545,20 @@ export function AnalyticsPage() {
                 )
               </p>
               <p>
+                <strong className="text-on-surface">Selected Building:</strong> {displayBuildingName}
+              </p>
+              <p>
+                <strong className="text-on-surface">Original Dataset ID:</strong>{" "}
+                {activeMeter?.originalBuildingId || activeMeter?.buildingName || "—"}
+              </p>
+              <p>
+                <strong className="text-on-surface">Building Local Timezone:</strong>{" "}
+                {activeTimezone}
+              </p>
+              <p>
                 <strong className="text-on-surface">Measurement Period:</strong>{" "}
                 {formatZonedShort(verifiedStart, activeTimezone)} –{" "}
-                {formatZonedShort(verifiedEnd, activeTimezone)} ({activeTimezone})
+                {formatZonedShort(verifiedEnd, activeTimezone)}
               </p>
               <p>
                 <strong className="text-on-surface">Missing Intervals:</strong>{" "}

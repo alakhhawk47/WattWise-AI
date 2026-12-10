@@ -1,9 +1,10 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { formatLocalDateAndTime, getDisplayBuildingName } from "@/utils/demoBuildingNames";
 import type { Recommendation, Classroom } from "@/types";
 import type { StatisticalAnalysisResult } from "@/services/statisticalAnalyticsService";
 
 /**
- * Generates explainable rule-based efficiency notes strictly from measured Median + IQR analysis
+ * Generates explainable rule-based efficiency notes strictly from measured analysis
  * and logged occupancy overlaps. Never claims a trained ML model or invents numbers.
  */
 export function buildStatisticalInsights(
@@ -13,36 +14,50 @@ export function buildStatisticalInsights(
   if (!analysis || analysis.totalReadings === 0) return [];
 
   const recs: Recommendation[] = [];
+  const displayName = getDisplayBuildingName(analysis.buildingName);
 
   if (analysis.anomalies.length > 0) {
     const top = analysis.anomalies[0];
+    const { date, time } = formatLocalDateAndTime(top.timestamp, top.timezone);
     const excess = Math.max(0, Math.round((top.measuredValue - top.historicalMedian) * 100) / 100);
+    const pctAbove =
+      top.historicalMedian > 0
+        ? Math.round(((top.measuredValue - top.historicalMedian) / top.historicalMedian) * 100)
+        : null;
+
     recs.push({
       id: `stat-rec-peak-${top.id}`,
       collegeId: collegeId ?? undefined,
       roomId: top.classroomId || undefined,
-      message: `Inspect high-deviation interval in ${analysis.buildingName} (${top.localDayLabel})`,
+      message: `Inspect high usage in ${displayName} (${date} · ${time})`,
       type: "alert",
-      problem: `${analysis.buildingName} recorded ${top.measuredValue} ${top.unit} during hour ${String(top.localHour).padStart(2, "0")}:00 (${top.timezone}).`,
-      reason: top.explanation,
-      suggestedAction: `Audit HVAC and equipment schedules around ${String(top.localHour).padStart(2, "0")}:00 local time (${analysis.timezone}).`,
+      problem: `${displayName} recorded ${top.measuredValue} ${top.unit} at ${time} on ${date}.`,
+      reason:
+        pctAbove !== null && pctAbove > 0
+          ? `Usage was ${pctAbove}% higher than typical consumption for ${time} (${top.historicalMedian} ${top.unit} typical).`
+          : `Consumption at ${time} on ${date} exceeded expected hourly levels.`,
+      detailReason: top.explanation,
+      suggestedAction: `Check HVAC and equipment schedules around ${time}.`,
       estimatedSaving:
-        analysis.unit === "kWh" ? `${excess} kWh for flagged interval` : `${excess} kW above median`,
+        analysis.unit === "kWh"
+          ? `${excess} kWh above typical level`
+          : `${excess} kW above typical level`,
       priority: top.severity === "critical" ? "Critical" : "High",
-      expectedImpact: `${analysis.anomalies.length} statistically anomalous interval(s) identified via Median + 1.5×IQR.`,
+      expectedImpact: `${analysis.anomalies.length} unusual consumption event(s) identified.`,
     });
   } else if (analysis.baselineByHour.some((b) => b.hasSufficientSamples)) {
     recs.push({
       id: `stat-rec-clean-${analysis.meterId}`,
       collegeId: collegeId ?? undefined,
-      message: `${analysis.buildingName} has zero Median+IQR anomalies across ${analysis.totalReadings} readings.`,
+      message: `${displayName} shows consistent usage across ${analysis.totalReadings.toLocaleString()} readings.`,
       type: "positive",
-      problem: `No readings exceeded Q3 + 1.5×IQR in ${analysis.buildingName}.`,
-      reason: analysis.methodologyNote,
-      suggestedAction: "Continue logging periodic intervals and occupancy schedules.",
-      estimatedSaving: "Baseline stable",
+      problem: `No unusual spikes detected in ${displayName}.`,
+      reason: `All recorded readings stayed within expected hourly ranges.`,
+      detailReason: analysis.methodologyNote,
+      suggestedAction: "Continue tracking periodic meter readings and occupancy schedules.",
+      estimatedSaving: "Usage steady",
       priority: "Low",
-      expectedImpact: "Verified consistent consumption across sampled local hours.",
+      expectedImpact: "Consistent hourly consumption across recorded intervals.",
     });
   }
 
@@ -50,14 +65,15 @@ export function buildStatisticalInsights(
     recs.push({
       id: `stat-rec-idle-${analysis.meterId}`,
       collegeId: collegeId ?? undefined,
-      message: `${analysis.idleReport.idleEnergyTotal} ${analysis.idleReport.unit} consumed during ${analysis.idleReport.vacantIntervalsCount} logged vacant intervals.`,
+      message: `${analysis.idleReport.idleEnergyTotal} ${analysis.idleReport.unit} used during ${analysis.idleReport.vacantIntervalsCount} unoccupied hours.`,
       type: "optimization",
-      problem: `Energy draw detected during periods confirmed vacant by occupancy logs.`,
-      reason: analysis.idleReport.reason,
-      suggestedAction: "Review base-load equipment shutdowns outside scheduled sessions.",
-      estimatedSaving: `Up to ${analysis.idleReport.idleEnergyTotal} ${analysis.idleReport.unit} verified idle draw`,
+      problem: `Energy usage recorded during unoccupied hours in ${displayName}.`,
+      reason: `${analysis.idleReport.idleEnergyTotal} ${analysis.idleReport.unit} consumed while spaces were marked vacant.`,
+      detailReason: analysis.idleReport.reason,
+      suggestedAction: "Review base-load lighting, cooling, and equipment shutdown schedules outside class hours.",
+      estimatedSaving: `Up to ${analysis.idleReport.idleEnergyTotal} ${analysis.idleReport.unit} unoccupied draw`,
       priority: "High",
-      expectedImpact: "Derived directly from overlapping occupancy logs and interval kWh readings.",
+      expectedImpact: "Calculated from recorded meter readings overlapping logged vacant intervals.",
     });
   }
 

@@ -29,7 +29,8 @@ import { CampusMeterSetupModal } from "@/components/energy/CampusMeterSetupModal
 import { ManualReadingModal } from "@/components/energy/ManualReadingModal";
 import { CsvImportModal } from "@/components/energy/CsvImportModal";
 import { OccupancyLogModal } from "@/components/energy/OccupancyLogModal";
-import type { ClassroomFormInput } from "@/types";
+import type { Alert, ClassroomFormInput } from "@/types";
+import { getDisplayBuildingName } from "@/utils/demoBuildingNames";
 import { cn } from "@/lib/utils";
 
 function getGreeting(): string {
@@ -84,6 +85,7 @@ export function DashboardPage() {
 
   const [chartView, setChartView] = useState<"daily" | "hourly">("daily");
   const [showDatasetInfo, setShowDatasetInfo] = useState(false);
+  const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
   const [showAddRoom, setShowAddRoom] = useState(false);
   const [isAddingRoom, setIsAddingRoom] = useState(false);
   const [showMeterModal, setShowMeterModal] = useState(false);
@@ -98,6 +100,11 @@ export function DashboardPage() {
   const activeMeter = activeMeters.find((m) => m.id === selectedMeterId) || null;
   const activeSource = isDemo ? referenceSources[0] || null : campusSources[0] || null;
   const hasCampusData = campusMeters.length > 0 && campusReadings.length > 0;
+  const hasSelectedMeterReadings = Boolean(activeAnalysis && activeAnalysis.totalReadings > 0);
+  const isHourlyKwh = (activeAnalysis?.measurementType || activeMeter?.measurementType) === "hourly_kwh";
+  const displayBuildingName = isDemo
+    ? getDisplayBuildingName(activeMeter?.buildingName, activeMeter?.originalBuildingId)
+    : activeMeter?.buildingName || "Active Meter";
 
   const activeChartSeries = useMemo(() => {
     if (chartView === "daily") {
@@ -177,9 +184,14 @@ export function DashboardPage() {
             {getGreeting()}, {firstName}.
           </h1>
           <p className="font-body text-body-md text-on-surface-muted mt-xs">
-            <span className="font-medium text-on-surface">{college.institution_name}</span>
-            {college.campus_name ? ` · ${college.campus_name}` : ""}
-            {isDemo ? " · Explore Demo (Historical Sample Data)" : ""}
+            {isDemo ? (
+              "Explore historical building data"
+            ) : (
+              <>
+                <span className="font-medium text-on-surface">{college.institution_name}</span>
+                {college.campus_name ? ` · ${college.campus_name}` : ""}
+              </>
+            )}
           </p>
         </div>
 
@@ -248,7 +260,7 @@ export function DashboardPage() {
               >
                 {activeMeters.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.buildingName}
+                    {getDisplayBuildingName(m.buildingName, m.originalBuildingId)}
                     {m.primarySpaceUse ? ` (${m.primarySpaceUse})` : ""} · {m.unit}
                   </option>
                 ))}
@@ -258,7 +270,7 @@ export function DashboardPage() {
             {periodStart && periodEnd && (
               <span className="font-body text-body-sm text-on-surface-muted">
                 {formatZonedShortDate(periodStart, activeTimezone)} –{" "}
-                {formatZonedShortDate(periodEnd, activeTimezone)} ({activeTimezone})
+                {formatZonedShortDate(periodEnd, activeTimezone)}
               </span>
             )}
           </div>
@@ -331,8 +343,8 @@ export function DashboardPage() {
         </section>
       )}
 
-      {/* Clean Empty State for My Campus before readings are added */}
-      {!isDemo && !hasCampusData ? (
+      {/* Clean Empty State for My Campus before readings exist for selected meter */}
+      {!isDemo && (!hasCampusData || !hasSelectedMeterReadings) ? (
         <section className="rounded-lg border border-dashed border-border bg-surface-card p-2xl text-center flex flex-col items-center justify-center gap-md">
           <div className="w-14 h-14 rounded-full bg-pale-sky border border-border flex items-center justify-center text-primary">
             <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
@@ -341,11 +353,14 @@ export function DashboardPage() {
           </div>
           <div className="max-w-lg space-y-xs">
             <h2 className="font-display text-headline-md text-on-surface">
-              Your campus dashboard is ready.
+              {campusMeters.length === 0
+                ? "Your campus dashboard is ready."
+                : `No readings yet for ${activeMeter?.meterCode || "this meter"}.`}
             </h2>
             <p className="font-body text-body-md text-on-surface-muted">
-              Add your first meter reading to start tracking energy usage for{" "}
-              {college.institution_name}.
+              {campusMeters.length === 0
+                ? `Add your first meter reading to start tracking energy usage for ${college.institution_name}.`
+                : `Meter ${activeMeter?.meterCode || ""} (${activeMeter?.buildingName || ""}) is configured for ${college.institution_name}, but has no readings yet. Enter a meter reading or import a CSV spreadsheet to view charts.`}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-sm pt-xs">
@@ -387,7 +402,7 @@ export function DashboardPage() {
           >
             <article
               onClick={() => navigate("/analytics")}
-              className="bg-primary text-on-primary rounded-lg p-md shadow-sm flex flex-col justify-between gap-sm cursor-pointer hover:bg-primary/95 transition-colors"
+              className="min-w-0 bg-primary text-on-primary rounded-lg p-md shadow-sm flex flex-col justify-between gap-sm cursor-pointer hover:bg-primary/95 transition-colors"
             >
               <span className="font-label text-label-md text-mist-blue">
                 {activeAnalysis?.totalConsumption !== null ? "Total Energy" : "Average Reading"}
@@ -404,34 +419,39 @@ export function DashboardPage() {
               </div>
             </article>
 
-            <article className="bg-surface-card border border-border rounded-lg p-md shadow-sm flex flex-col justify-between gap-sm">
+            <article className="min-w-0 bg-surface-card border border-border rounded-lg p-md shadow-sm flex flex-col justify-between gap-sm">
               <span className="font-label text-label-md text-on-surface-muted">
-                {activeAnalysis?.totalConsumption !== null ? "Daily Average" : "Typical Reading"}
+                {activeAnalysis?.totalConsumption !== null
+                  ? "Average Daily Energy"
+                  : "Average Reading"}
               </span>
               <div>
                 <p className="font-title text-headline-md text-on-surface tabular-nums">
                   {dailyAvg.toLocaleString()} {activeUnit}
                 </p>
                 <p className="font-body text-body-sm text-on-surface-muted mt-xs">
-                  Typical interval: {activeAnalysis?.medianValue ?? "—"} {activeUnit}
+                  {isHourlyKwh ? "Typical hourly reading" : "Typical reading"}:{" "}
+                  {activeAnalysis?.medianValue ?? "—"} {activeUnit}
                 </p>
               </div>
             </article>
 
-            <article className="bg-surface-card border border-border rounded-lg p-md shadow-sm flex flex-col justify-between gap-sm">
-              <span className="font-label text-label-md text-on-surface-muted">Peak Usage</span>
+            <article className="min-w-0 bg-surface-card border border-border rounded-lg p-md shadow-sm flex flex-col justify-between gap-sm">
+              <span className="font-label text-label-md text-on-surface-muted">
+                {isHourlyKwh ? "Peak Hourly Usage" : "Peak Reading"}
+              </span>
               <div>
                 <p className="font-title text-headline-md text-on-surface tabular-nums">
                   {activeAnalysis?.peakValue ?? "—"} {activeUnit}
                 </p>
                 <p className="font-body text-body-sm text-on-surface-muted mt-xs">
-                  Highest recorded interval
+                  {isHourlyKwh ? "Highest recorded hourly reading" : "Highest recorded reading"}
                 </p>
               </div>
             </article>
 
             {showVacantCard && (
-              <article className="bg-surface-card border border-border rounded-lg p-md shadow-sm flex flex-col justify-between gap-sm">
+              <article className="min-w-0 bg-surface-card border border-border rounded-lg p-md shadow-sm flex flex-col justify-between gap-sm">
                 <span className="font-label text-label-md text-on-surface-muted">
                   Unoccupied Usage
                 </span>
@@ -448,7 +468,7 @@ export function DashboardPage() {
 
             <article
               onClick={() => navigate("/alerts")}
-              className="bg-surface-card border border-border rounded-lg p-md shadow-sm flex flex-col justify-between gap-sm cursor-pointer hover:border-danger/40 transition-colors"
+              className="min-w-0 bg-surface-card border border-border rounded-lg p-md shadow-sm flex flex-col justify-between gap-sm cursor-pointer hover:border-danger/40 transition-colors"
             >
               <span className="font-label text-label-md text-on-surface-muted">Alerts</span>
               <div>
@@ -464,17 +484,17 @@ export function DashboardPage() {
 
           {/* Energy Consumption Trend + Key Finding Card (Restored Editorial 8 + 4 Grid) */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-lg items-stretch">
-            <article className="lg:col-span-8 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <article className="lg:col-span-8 min-w-0 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
               <div className="flex flex-wrap items-center justify-between gap-sm">
                 <div>
                   <h2 className="font-display text-headline-sm text-on-surface">
                     Energy Consumption Trend
                   </h2>
                   <p className="font-body text-body-sm text-on-surface-muted">
-                    {activeMeter?.buildingName || "Active Meter"} ·{" "}
+                    {displayBuildingName} ·{" "}
                     {chartView === "daily"
                       ? `Daily consumption (${activeUnit})`
-                      : `Hourly pattern (${activeTimezone})`}
+                      : `Hourly consumption pattern (${activeUnit})`}
                   </p>
                 </div>
 
@@ -602,15 +622,15 @@ export function DashboardPage() {
             </article>
 
             {/* Key Finding & Recommendation Card */}
-            <article className="lg:col-span-4 bg-pale-sky border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
-              <div className="flex flex-col gap-md">
+            <article className="lg:col-span-4 min-w-0 overflow-hidden bg-pale-sky border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+              <div className="flex flex-col gap-md min-w-0">
                 <div className="flex items-center justify-between gap-sm">
                   <span className="font-label text-label-sm uppercase tracking-wider text-terracotta-deep">
                     Key Finding
                   </span>
                   <span
                     className={cn(
-                      "px-sm py-xs rounded-full font-label text-label-sm",
+                      "px-sm py-xs rounded-full font-label text-label-sm shrink-0",
                       topAnomaly
                         ? "bg-danger-container text-on-danger-container"
                         : "bg-efficient-container text-on-efficient-container"
@@ -620,25 +640,23 @@ export function DashboardPage() {
                   </span>
                 </div>
 
-                <h2 className="font-display text-headline-md text-on-surface">
+                <h2 className="font-display text-headline-sm xl:text-headline-md text-on-surface break-words">
                   {topRec
                     ? topRec.problem
                     : topAnomaly
-                      ? `Spike in ${topAnomaly.buildingName}`
+                      ? `Spike in ${getDisplayBuildingName(topAnomaly.buildingName)}`
                       : "Consumption is within normal bounds."}
                 </h2>
 
-                <p className="font-body text-body-md text-on-surface-muted leading-relaxed">
+                <p className="font-body text-body-md text-on-surface-muted leading-relaxed break-words">
                   {topRec
                     ? topRec.reason
-                    : topAnomaly
-                      ? topAnomaly.explanation
-                      : "No unusual usage spikes were detected across your recorded readings."}
+                    : alerts[0]?.shortReason || "No unusual usage spikes were detected across your recorded readings."}
                 </p>
 
                 <div className="rounded-lg bg-surface-card border border-border p-md">
                   <p className="font-label text-label-md text-on-surface">Suggested Action</p>
-                  <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+                  <p className="font-body text-body-sm text-on-surface-muted mt-xs break-words">
                     {topRec
                       ? topRec.suggestedAction
                       : "Review hourly patterns in Analytics or add occupancy schedules to uncover off-hours waste."}
@@ -668,11 +686,11 @@ export function DashboardPage() {
       {/* Bottom Overview Split (7 + 5) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
         {isDemo ? (
-          <article className="lg:col-span-7 bg-surface-card border border-border rounded-lg shadow-sm overflow-hidden">
+          <article className="lg:col-span-7 min-w-0 bg-surface-card border border-border rounded-lg shadow-sm overflow-hidden">
             <div className="p-lg border-b border-border flex items-center justify-between gap-sm">
               <h2 className="font-display text-headline-sm text-on-surface">Sample Buildings</h2>
               <span className="font-body text-body-sm text-on-surface-muted">
-                {referenceMeters.length} demo buildings
+                {referenceMeters.length} sample buildings
               </span>
             </div>
             <div className="overflow-x-auto">
@@ -684,9 +702,6 @@ export function DashboardPage() {
                     </th>
                     <th className="px-md py-sm font-label text-label-md text-on-surface-muted">
                       Category
-                    </th>
-                    <th className="px-md py-sm font-label text-label-md text-on-surface-muted">
-                      Timezone
                     </th>
                     <th className="px-md py-sm font-label text-label-md text-on-surface-muted">
                       Action
@@ -705,13 +720,10 @@ export function DashboardPage() {
                         )}
                       >
                         <td className="px-md py-md font-title text-title-md text-on-surface">
-                          {m.buildingName}
+                          {getDisplayBuildingName(m.buildingName, m.originalBuildingId)}
                         </td>
                         <td className="px-md py-md font-body text-body-md text-on-surface-muted">
                           {m.primarySpaceUse || "Academic Building"}
-                        </td>
-                        <td className="px-md py-md font-body text-body-sm text-on-surface-muted">
-                          {m.timezone}
                         </td>
                         <td className="px-md py-md">
                           <button
@@ -735,7 +747,7 @@ export function DashboardPage() {
             </div>
           </article>
         ) : (
-          <article className="lg:col-span-7 bg-surface-card border border-border rounded-lg shadow-sm overflow-hidden">
+          <article className="lg:col-span-7 min-w-0 bg-surface-card border border-border rounded-lg shadow-sm overflow-hidden">
             <div className="p-lg border-b border-border flex items-center justify-between gap-sm">
               <h2 className="font-display text-headline-sm text-on-surface">
                 Campus Spaces ({classrooms.length})
@@ -821,7 +833,7 @@ export function DashboardPage() {
         )}
 
         {/* Recent Alerts */}
-        <article className="lg:col-span-5 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <article className="lg:col-span-5 min-w-0 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
           <div className="flex items-center justify-between gap-sm">
             <h2 className="font-display text-headline-sm text-on-surface">Recent Alerts</h2>
             <Link to="/alerts" className="font-label text-label-md text-primary hover:underline">
@@ -833,7 +845,7 @@ export function DashboardPage() {
               {alerts.slice(0, 4).map((a) => (
                 <div
                   key={a.id}
-                  className="p-md rounded-lg bg-surface border border-border space-y-1"
+                  className="p-md rounded-lg bg-surface border border-border space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-sm">
                     <p className="font-title text-title-md text-on-surface truncate">
@@ -841,7 +853,7 @@ export function DashboardPage() {
                     </p>
                     <span
                       className={cn(
-                        "px-2 py-0.5 rounded-full font-label text-[11px] capitalize",
+                        "px-2 py-0.5 rounded-full font-label text-[11px] capitalize shrink-0",
                         a.severity === "critical"
                           ? "bg-danger-container text-on-danger-container"
                           : "bg-warning-container text-on-warning-container"
@@ -850,9 +862,30 @@ export function DashboardPage() {
                       {a.severity}
                     </span>
                   </div>
-                  <p className="font-body text-body-sm text-on-surface-muted line-clamp-2">
-                    {a.explanation || a.message}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-xs text-body-sm text-on-surface">
+                    <span className="font-medium tabular-nums">
+                      {a.measuredLabel || a.message}
+                    </span>
+                    {a.dateLabel && (
+                      <span className="text-on-surface-muted tabular-nums">
+                        {a.dateLabel} · {a.timeLabel}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-sm">
+                    <p className="font-body text-body-sm text-on-surface-muted line-clamp-1">
+                      {a.shortReason || a.message}
+                    </p>
+                    {a.explanation && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAlert(a)}
+                        className="font-label text-label-sm text-primary hover:underline shrink-0"
+                      >
+                        Details
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -864,7 +897,7 @@ export function DashboardPage() {
         </article>
       </section>
 
-      {/* Lightweight Dataset Details Modal (keeps attribution accessible without cluttering Dashboard) */}
+      {/* Lightweight Dataset Details Modal (keeps attribution & original ID accessible) */}
       {showDatasetInfo && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-md modal-backdrop"
@@ -902,12 +935,20 @@ export function DashboardPage() {
               </p>
               <p>
                 <strong className="text-on-surface">Selected Building:</strong>{" "}
-                {activeMeter?.buildingName || "—"} ({activeMeter?.primarySpaceUse || "Academic"})
+                {displayBuildingName} ({activeMeter?.primarySpaceUse || "Academic"})
+              </p>
+              <p>
+                <strong className="text-on-surface">Original Dataset ID:</strong>{" "}
+                {activeMeter?.originalBuildingId || activeMeter?.buildingName || "—"}
+              </p>
+              <p>
+                <strong className="text-on-surface">Building Local Timezone:</strong>{" "}
+                {activeTimezone}
               </p>
               <p>
                 <strong className="text-on-surface">Measurement Period:</strong>{" "}
                 {formatZonedShortDate(periodStart, activeTimezone)} –{" "}
-                {formatZonedShortDate(periodEnd, activeTimezone)} ({activeTimezone})
+                {formatZonedShortDate(periodEnd, activeTimezone)}
               </p>
               <p>
                 <strong className="text-on-surface">Completeness:</strong>{" "}
@@ -919,6 +960,59 @@ export function DashboardPage() {
                 Historical sample buildings are kept strictly separate from your campus workspace.
                 Carbon and cost figures are omitted unless regional factors and tariffs are configured.
               </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Detailed Alert Explanation Modal */}
+      {selectedAlert && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-md modal-backdrop"
+          onClick={(e) => e.target === e.currentTarget && setSelectedAlert(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-surface-card border border-border rounded-lg w-full max-w-md p-lg shadow-2xl animate-scale-in space-y-md">
+            <div className="flex items-center justify-between border-b border-border pb-sm">
+              <h2 className="font-display text-headline-sm text-on-surface">
+                Alert Details — {selectedAlert.roomName}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSelectedAlert(null)}
+                aria-label="Close modal"
+                className="p-1.5 rounded-sm text-on-surface-muted hover:bg-pale-sky"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-sm text-body-sm text-on-surface-muted">
+              {selectedAlert.dateLabel && (
+                <p>
+                  <strong className="text-on-surface">Date &amp; Time:</strong>{" "}
+                  {selectedAlert.dateLabel} · {selectedAlert.timeLabel}
+                </p>
+              )}
+              {selectedAlert.measuredLabel && (
+                <p>
+                  <strong className="text-on-surface">Measured Energy:</strong>{" "}
+                  {selectedAlert.measuredLabel}
+                </p>
+              )}
+              {selectedAlert.shortReason && (
+                <p>
+                  <strong className="text-on-surface">Summary:</strong> {selectedAlert.shortReason}
+                </p>
+              )}
+              <div className="rounded-md bg-surface border border-border p-sm">
+                <p className="font-label text-label-sm text-on-surface mb-1">
+                  Detailed Statistical Calculation
+                </p>
+                <p className="text-body-sm text-on-surface-muted leading-relaxed">
+                  {selectedAlert.explanation || selectedAlert.message}
+                </p>
+              </div>
             </div>
           </div>
         </div>

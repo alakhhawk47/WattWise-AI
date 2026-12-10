@@ -1,8 +1,10 @@
 import { useState, useMemo } from "react";
-import { CheckCheck } from "lucide-react";
+import { CheckCheck, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useApp } from "@/context/AppContext";
 import { useToast } from "@/components/ui/Toast";
+import { getDisplayBuildingName, formatLocalDateAndTime } from "@/utils/demoBuildingNames";
+import type { Alert } from "@/types";
 import { cn } from "@/lib/utils";
 
 export function AlertsPage() {
@@ -13,6 +15,7 @@ export function AlertsPage() {
   const [search, setSearch] = useState("");
   const [severityFilter, setSeverityFilter] = useState<"all" | "critical" | "warning" | "info">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "reviewed">("all");
+  const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
 
   const counts = useMemo(() => {
     const critical = alerts.filter((a) => a.severity === "critical" && !a.isRead).length;
@@ -56,7 +59,7 @@ export function AlertsPage() {
           <p className="font-body text-body-md text-on-surface-muted mt-xs">
             Unusual energy spikes detected in{" "}
             {dataMode === "reference"
-              ? `Explore Demo (${activeAnalysis?.buildingName || "Sample Building"})`
+              ? `Explore Demo (${getDisplayBuildingName(activeAnalysis?.buildingName) || "Sample Building"})`
               : college?.institution_name || "My Campus"}
             .
           </p>
@@ -160,9 +163,10 @@ export function AlertsPage() {
             <thead>
               <tr className="border-b border-border bg-surface text-on-surface">
                 <th className="px-md py-sm font-label text-label-md">Building / Space</th>
-                <th className="px-md py-sm font-label text-label-md">Alert &amp; Details</th>
+                <th className="px-md py-sm font-label text-label-md">Date &amp; Time</th>
+                <th className="px-md py-sm font-label text-label-md">Measured Energy</th>
+                <th className="px-md py-sm font-label text-label-md">Summary</th>
                 <th className="px-md py-sm font-label text-label-md">Severity</th>
-                <th className="px-md py-sm font-label text-label-md">Time (UTC)</th>
                 <th className="px-md py-sm font-label text-label-md">Status</th>
                 <th className="px-md py-sm font-label text-label-md">Action</th>
               </tr>
@@ -175,26 +179,30 @@ export function AlertsPage() {
                     ? { label: "Critical", cls: "bg-danger-container text-on-danger-container" }
                     : { label: "Warning", cls: "bg-warning-container text-on-warning-container" };
 
+                const fallbackTime = formatLocalDateAndTime(alert.timestamp);
+                const dateDisplay = alert.dateLabel || fallbackTime.date;
+                const timeDisplay = alert.timeLabel || fallbackTime.time;
+
                 return (
                   <tr key={alert.id} className="hover:bg-pale-sky/40 transition-colors">
                     <td className="px-md py-md font-title text-title-md text-on-surface whitespace-nowrap">
                       {alert.roomName}
                     </td>
-                    <td className="px-md py-md max-w-xl">
-                      <p className="font-title text-title-md text-on-surface">{alert.message}</p>
-                      {alert.explanation && (
-                        <p className="font-body text-body-sm text-on-surface-muted mt-0.5">
-                          {alert.explanation}
-                        </p>
-                      )}
+                    <td className="px-md py-md font-body text-body-sm text-on-surface-muted whitespace-nowrap tabular-nums">
+                      {dateDisplay} · {timeDisplay}
+                    </td>
+                    <td className="px-md py-md font-title text-title-md text-on-surface whitespace-nowrap tabular-nums">
+                      {alert.measuredLabel || "—"}
+                    </td>
+                    <td className="px-md py-md max-w-md">
+                      <p className="font-body text-body-md text-on-surface">
+                        {alert.shortReason || alert.message}
+                      </p>
                     </td>
                     <td className="px-md py-md whitespace-nowrap">
                       <span className={cn("px-sm py-xs rounded-full font-label text-label-sm", sevBadge.cls)}>
                         {sevBadge.label}
                       </span>
-                    </td>
-                    <td className="px-md py-md font-mono text-[12px] text-on-surface-muted whitespace-nowrap">
-                      {alert.timestamp.toISOString().slice(0, 16).replace("T", " ")}Z
                     </td>
                     <td className="px-md py-md whitespace-nowrap">
                       <span
@@ -206,7 +214,16 @@ export function AlertsPage() {
                         {alert.isRead ? "Reviewed" : "Active"}
                       </span>
                     </td>
-                    <td className="px-md py-md whitespace-nowrap">
+                    <td className="px-md py-md whitespace-nowrap space-x-sm">
+                      {alert.explanation && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedAlert(alert)}
+                          className="font-label text-label-md text-on-surface-muted hover:text-primary hover:underline"
+                        >
+                          Details
+                        </button>
+                      )}
                       {!alert.isRead && (
                         <button
                           type="button"
@@ -214,7 +231,7 @@ export function AlertsPage() {
                             markAlertRead(alert.id);
                             showToast({
                               title: "Alert Reviewed",
-                              message: "Flag marked as reviewed.",
+                              message: "Alert marked as reviewed.",
                               type: "success",
                             });
                           }}
@@ -231,6 +248,59 @@ export function AlertsPage() {
           </table>
         )}
       </section>
+
+      {/* Alert Detail Modal (preserves exact statistical calculation breakdown) */}
+      {selectedAlert && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-md modal-backdrop"
+          onClick={(e) => e.target === e.currentTarget && setSelectedAlert(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-surface-card border border-border rounded-lg w-full max-w-lg p-lg shadow-2xl animate-scale-in space-y-md">
+            <div className="flex items-center justify-between border-b border-border pb-sm">
+              <h2 className="font-display text-headline-sm text-on-surface">
+                Alert Details — {selectedAlert.roomName}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSelectedAlert(null)}
+                aria-label="Close modal"
+                className="p-1.5 rounded-sm text-on-surface-muted hover:bg-pale-sky"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-sm text-body-sm text-on-surface-muted">
+              {selectedAlert.dateLabel && (
+                <p>
+                  <strong className="text-on-surface">Date &amp; Time:</strong>{" "}
+                  {selectedAlert.dateLabel} · {selectedAlert.timeLabel}
+                </p>
+              )}
+              {selectedAlert.measuredLabel && (
+                <p>
+                  <strong className="text-on-surface">Measured Energy:</strong>{" "}
+                  {selectedAlert.measuredLabel}
+                </p>
+              )}
+              {selectedAlert.shortReason && (
+                <p>
+                  <strong className="text-on-surface">Summary:</strong> {selectedAlert.shortReason}
+                </p>
+              )}
+              <div className="rounded-md bg-surface border border-border p-sm">
+                <p className="font-label text-label-sm text-on-surface mb-1">
+                  Detailed Statistical Calculation
+                </p>
+                <p className="text-body-sm text-on-surface-muted leading-relaxed">
+                  {selectedAlert.explanation || selectedAlert.message}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

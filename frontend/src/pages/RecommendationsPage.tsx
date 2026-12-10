@@ -214,6 +214,16 @@ export function RecommendationsPage() {
               </button>
             </div>
             <p className="font-body text-body-md text-on-surface-muted">{selectedRec.reason}</p>
+            {selectedRec.detailReason && (
+              <div className="rounded-md bg-surface border border-border p-sm">
+                <p className="font-label text-label-sm text-on-surface mb-1">
+                  Detailed Statistical Calculation
+                </p>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  {selectedRec.detailReason}
+                </p>
+              </div>
+            )}
             <p className="font-body text-body-md text-on-surface">{selectedRec.suggestedAction}</p>
           </div>
         </div>

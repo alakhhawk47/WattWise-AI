@@ -4,6 +4,7 @@ import { jsPDF } from "jspdf";
 import { reportService } from "@/services/reportService";
 import { storageService } from "@/services/storageService";
 import { useToast } from "@/components/ui/Toast";
+import { getDisplayBuildingName } from "@/utils/demoBuildingNames";
 import { useAuth } from "@/hooks/useAuth";
 import { useApp } from "@/context/AppContext";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -109,8 +110,15 @@ function generateReportPDF(
   const metrics = [
     {
       metric: "Active Building / Meter",
-      value: analysis?.buildingName || "None selected",
-      status: analysis?.timezone || "UTC",
+      value: analysis?.buildingName
+        ? dataMode === "reference"
+          ? getDisplayBuildingName(analysis.buildingName)
+          : analysis.buildingName
+        : "None selected",
+      status:
+        dataMode === "reference" && analysis?.buildingName
+          ? `${analysis.buildingName} (${analysis.timezone})`
+          : analysis?.timezone || "UTC",
     },
     {
       metric: "Verified Readings Count",

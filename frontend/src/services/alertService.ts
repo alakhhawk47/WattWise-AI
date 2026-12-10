@@ -1,21 +1,42 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { formatLocalDateAndTime, getDisplayBuildingName } from "@/utils/demoBuildingNames";
 import type { Alert, StatisticalAnomaly } from "@/types";
 
 export function mapStatisticalAnomaliesToAlerts(
   anomalies: StatisticalAnomaly[],
   collegeId?: string | null
 ): Alert[] {
-  return anomalies.slice(0, 50).map((anom) => ({
-    id: anom.id,
-    collegeId: collegeId ?? undefined,
-    roomId: anom.classroomId || anom.meterId,
-    roomName: anom.buildingName,
-    message: `${anom.measuredValue} ${anom.unit} at ${anom.localDayLabel} (${anom.direction === "high" ? "exceeded" : "below"} Median+IQR bound)`,
-    severity: anom.severity,
-    timestamp: new Date(anom.timestamp),
-    isRead: false,
-    explanation: anom.explanation,
-  }));
+  return anomalies.slice(0, 50).map((anom) => {
+    const displayName = getDisplayBuildingName(anom.buildingName);
+    const { date, time } = formatLocalDateAndTime(anom.timestamp, anom.timezone);
+    const pctDiff =
+      anom.historicalMedian > 0
+        ? Math.round(((anom.measuredValue - anom.historicalMedian) / anom.historicalMedian) * 100)
+        : null;
+    const measuredLabel = `${anom.measuredValue} ${anom.unit}`;
+    const shortReason =
+      anom.direction === "high"
+        ? pctDiff !== null && pctDiff > 0
+          ? `${pctDiff}% above typical ${time} usage (${anom.historicalMedian} ${anom.unit} typical)`
+          : `Higher than typical usage for ${time}`
+        : `Unusually low usage compared to typical ${time} baseline`;
+
+    return {
+      id: anom.id,
+      collegeId: collegeId ?? undefined,
+      roomId: anom.classroomId || anom.meterId,
+      roomName: displayName,
+      message: `${measuredLabel} recorded at ${time}`,
+      shortReason,
+      dateLabel: date,
+      timeLabel: time,
+      measuredLabel,
+      severity: anom.severity,
+      timestamp: new Date(anom.timestamp),
+      isRead: false,
+      explanation: anom.explanation,
+    };
+  });
 }
 
 export const alertService = {

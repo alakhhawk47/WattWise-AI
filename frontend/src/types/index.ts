@@ -185,6 +185,10 @@ export interface Alert {
   roomId: string;
   roomName: string;
   message: string;
+  shortReason?: string;
+  dateLabel?: string;
+  timeLabel?: string;
+  measuredLabel?: string;
   severity: "info" | "warning" | "critical";
   timestamp: Date;
   isRead?: boolean;
@@ -199,6 +203,7 @@ export interface Recommendation {
   type: "optimization" | "alert" | "positive";
   problem: string;
   reason: string;
+  detailReason?: string;
   suggestedAction: string;
   estimatedSaving: string;
   priority: "Low" | "Medium" | "High" | "Critical";

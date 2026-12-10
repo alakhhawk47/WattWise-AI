@@ -12,7 +12,7 @@ export function AppLayout() {
   }, []);
 
   return (
-    <div className="min-h-screen flex bg-surface text-on-surface">
+    <div className="min-h-screen flex bg-surface text-on-surface overflow-x-hidden">
       <Sidebar isOpen={sidebarOpen} onToggle={toggleSidebar} />
 
       <div className="flex-1 min-w-0 flex flex-col">
