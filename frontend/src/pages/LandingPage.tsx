@@ -153,7 +153,7 @@ export function LandingPage() {
             </Link>
             <Link
               to="/login"
-              className="inline-flex items-center justify-center px-md py-xs min-h-10 rounded-full bg-primary text-on-primary hover:bg-slate-blue font-label text-label-md transition-colors"
+              className="inline-flex items-center justify-center px-4 py-2 min-h-10 rounded-full bg-primary text-on-primary hover:bg-primary/90 font-label text-label-md font-semibold transition-colors"
             >
               Get Started
             </Link>
@@ -440,20 +440,20 @@ export function LandingPage() {
                       role="img"
                       aria-label="Interactive campus energy preview chart"
                     >
-                      <line x1="20" y1="150" x2="580" y2="150" stroke="#E8E3DA" />
+                      <line x1="20" y1="150" x2="580" y2="150" stroke="var(--chart-grid)" />
                       <path
                         d="M 30 118 L 120 96 L 210 104 L 300 58 L 390 76 L 480 62 L 565 72 L 565 150 L 30 150 Z"
-                        fill="#DCE9EF"
-                        opacity="0.65"
+                        fill="var(--chart-stroke)"
+                        opacity="0.16"
                       />
                       <path
                         d="M 30 118 L 120 96 L 210 104 L 300 58 L 390 76 L 480 62 L 565 72"
                         fill="none"
-                        stroke="#263B4A"
+                        stroke="var(--chart-stroke)"
                         strokeWidth="3"
                         strokeLinecap="round"
                       />
-                      <circle cx="300" cy="58" r="5" fill="#B77B69" stroke="#FFFFFF" strokeWidth="2" />
+                      <circle cx="300" cy="58" r="5" fill="var(--chart-accent)" stroke="var(--surface-card)" strokeWidth="2" />
                     </svg>
                   </div>
                   <div className="lg:col-span-4 flex flex-col gap-sm bg-surface rounded-lg p-md border border-border">

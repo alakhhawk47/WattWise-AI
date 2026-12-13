@@ -1,11 +1,11 @@
 import { useState, useMemo } from "react";
-import { CheckCheck, X } from "lucide-react";
+import { AlertTriangle, Bell, CheckCheck, CheckCircle2, Search, ShieldAlert, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useApp } from "@/context/AppContext";
 import { useToast } from "@/components/ui/Toast";
-import { getDisplayBuildingName, formatLocalDateAndTime } from "@/utils/demoBuildingNames";
+import { AlertNotificationCard } from "@/components/alerts/AlertNotificationCard";
+import { getDisplayBuildingName } from "@/utils/demoBuildingNames";
 import type { Alert } from "@/types";
-import { cn } from "@/lib/utils";
 
 export function AlertsPage() {
   const { college } = useAuth();
@@ -69,7 +69,7 @@ export function AlertsPage() {
           <button
             type="button"
             onClick={handleMarkAll}
-            className="px-md py-xs min-h-[38px] inline-flex items-center gap-xs rounded-[10px] border border-border bg-surface-card font-label text-label-md text-on-surface hover:bg-pale-sky transition-colors w-fit"
+            className="px-4 py-2 min-h-[40px] inline-flex items-center gap-2 rounded-xl border border-border bg-surface-card font-label text-label-md text-on-surface hover:bg-pale-sky transition-colors w-fit shadow-xs cursor-pointer"
           >
             <CheckCheck className="h-4 w-4 text-primary" />
             Mark All Reviewed
@@ -78,48 +78,66 @@ export function AlertsPage() {
       </div>
 
       {/* Summary Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
-        <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Total Alerts</p>
-          <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-surface-card border border-border rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between">
+            <p className="font-label text-label-md text-on-surface-muted">Total Alerts</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-pale-sky text-primary">
+              <Bell className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="font-display text-2xl font-bold text-on-surface tabular-nums">
             {counts.total}
           </p>
         </div>
-        <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Critical Alerts</p>
-          <p className="font-display text-headline-md text-on-danger-container tabular-nums mt-xs">
+        <div className="bg-surface-card border border-border rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between">
+            <p className="font-label text-label-md text-on-surface-muted">Critical Alerts</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-danger-container text-danger">
+              <ShieldAlert className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="font-display text-2xl font-bold text-danger tabular-nums">
             {counts.critical}
           </p>
         </div>
-        <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Warnings</p>
-          <p className="font-display text-headline-md text-on-warning-container tabular-nums mt-xs">
+        <div className="bg-surface-card border border-border rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between">
+            <p className="font-label text-label-md text-on-surface-muted">Warnings</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-container text-brand-orange">
+              <AlertTriangle className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="font-display text-2xl font-bold text-brand-orange tabular-nums">
             {counts.warning}
           </p>
         </div>
-        <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
-          <p className="font-label text-label-md text-on-surface-muted">Reviewed</p>
-          <p className="font-display text-headline-md text-primary tabular-nums mt-xs">
+        <div className="bg-surface-card border border-border rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between">
+            <p className="font-label text-label-md text-on-surface-muted">Reviewed</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-efficient-container text-efficient">
+              <CheckCircle2 className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="font-display text-2xl font-bold text-primary tabular-nums">
             {counts.reviewed}
           </p>
         </div>
       </section>
 
       {/* Filters */}
-      <section className="bg-surface-card border border-border rounded-lg p-md flex flex-wrap items-center gap-sm">
+      <section className="bg-surface-card border border-border rounded-2xl p-4 flex flex-wrap items-center gap-3 shadow-xs">
         <div className="relative flex-1 min-w-[200px]">
-          <span
-            className="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-2.5 pointer-events-none"
+          <Search
+            className="h-4 w-4 text-on-surface-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
-          >
-            search
-          </span>
+          />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search alerts..."
-            className="w-full pl-9 pr-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border text-body-md text-on-surface"
+            className="w-full pl-10 pr-4 py-2 min-h-[40px] rounded-full bg-surface border border-border text-body-md text-on-surface focus:outline-none focus:border-primary"
           />
         </div>
 
@@ -127,7 +145,7 @@ export function AlertsPage() {
           aria-label="Severity filter"
           value={severityFilter}
           onChange={(e) => setSeverityFilter(e.target.value as "all" | "critical" | "warning" | "info")}
-          className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
+          className="px-3.5 py-2 min-h-[40px] rounded-xl bg-surface border border-border font-label text-label-md text-on-surface focus:outline-none focus:border-primary"
         >
           <option value="all">All Severities</option>
           <option value="critical">Critical</option>
@@ -139,7 +157,7 @@ export function AlertsPage() {
           aria-label="Status filter"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "reviewed")}
-          className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
+          className="px-3.5 py-2 min-h-[40px] rounded-xl bg-surface border border-border font-label text-label-md text-on-surface focus:outline-none focus:border-primary"
         >
           <option value="all">All Statuses</option>
           <option value="active">Active Only</option>
@@ -147,107 +165,38 @@ export function AlertsPage() {
         </select>
       </section>
 
-      {/* Table */}
-      <section className="bg-surface-card border border-border rounded-lg shadow-sm overflow-x-auto">
-        {filtered.length === 0 ? (
-          <div className="p-2xl text-center space-y-xs">
-            <p className="font-display text-headline-sm text-on-surface">No alerts recorded</p>
-            <p className="font-body text-body-md text-on-surface-muted">
-              {dataMode === "campus"
-                ? "No unusual energy spikes detected in My Campus yet."
-                : "No alerts match your current filter."}
-            </p>
+      {/* Alert Notification Cards Grid (Reference Image 1 Style) */}
+      {filtered.length === 0 ? (
+        <section className="bg-surface-card border border-dashed border-border rounded-2xl p-12 text-center space-y-2 shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-pale-sky text-primary">
+            <Bell className="h-5 w-5" />
           </div>
-        ) : (
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-border bg-surface text-on-surface">
-                <th className="px-md py-sm font-label text-label-md">Building / Space</th>
-                <th className="px-md py-sm font-label text-label-md">Date &amp; Time</th>
-                <th className="px-md py-sm font-label text-label-md">Measured Energy</th>
-                <th className="px-md py-sm font-label text-label-md">Summary</th>
-                <th className="px-md py-sm font-label text-label-md">Severity</th>
-                <th className="px-md py-sm font-label text-label-md">Status</th>
-                <th className="px-md py-sm font-label text-label-md">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filtered.map((alert) => {
-                const sevBadge = alert.isRead
-                  ? { label: "Reviewed", cls: "bg-mist-blue text-on-mist-blue" }
-                  : alert.severity === "critical"
-                    ? { label: "Critical", cls: "bg-danger-container text-on-danger-container" }
-                    : { label: "Warning", cls: "bg-warning-container text-on-warning-container" };
-
-                const fallbackTime = formatLocalDateAndTime(alert.timestamp);
-                const dateDisplay = alert.dateLabel || fallbackTime.date;
-                const timeDisplay = alert.timeLabel || fallbackTime.time;
-
-                return (
-                  <tr key={alert.id} className="hover:bg-pale-sky/40 transition-colors">
-                    <td className="px-md py-md font-title text-title-md text-on-surface whitespace-nowrap">
-                      {alert.roomName}
-                    </td>
-                    <td className="px-md py-md font-body text-body-sm text-on-surface-muted whitespace-nowrap tabular-nums">
-                      {dateDisplay} · {timeDisplay}
-                    </td>
-                    <td className="px-md py-md font-title text-title-md text-on-surface whitespace-nowrap tabular-nums">
-                      {alert.measuredLabel || "—"}
-                    </td>
-                    <td className="px-md py-md max-w-md">
-                      <p className="font-body text-body-md text-on-surface">
-                        {alert.shortReason || alert.message}
-                      </p>
-                    </td>
-                    <td className="px-md py-md whitespace-nowrap">
-                      <span className={cn("px-sm py-xs rounded-full font-label text-label-sm", sevBadge.cls)}>
-                        {sevBadge.label}
-                      </span>
-                    </td>
-                    <td className="px-md py-md whitespace-nowrap">
-                      <span
-                        className={cn(
-                          "font-label text-label-md",
-                          alert.isRead ? "text-primary" : "text-on-danger-container"
-                        )}
-                      >
-                        {alert.isRead ? "Reviewed" : "Active"}
-                      </span>
-                    </td>
-                    <td className="px-md py-md whitespace-nowrap space-x-sm">
-                      {alert.explanation && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedAlert(alert)}
-                          className="font-label text-label-md text-on-surface-muted hover:text-primary hover:underline"
-                        >
-                          Details
-                        </button>
-                      )}
-                      {!alert.isRead && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            markAlertRead(alert.id);
-                            showToast({
-                              title: "Alert Reviewed",
-                              message: "Alert marked as reviewed.",
-                              type: "success",
-                            });
-                          }}
-                          className="font-label text-label-md text-primary hover:underline"
-                        >
-                          Mark Reviewed
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </section>
+          <p className="font-display text-headline-sm text-on-surface pt-1">No alerts recorded</p>
+          <p className="font-body text-body-md text-on-surface-muted">
+            {dataMode === "campus"
+              ? "No unusual energy spikes detected in My Campus yet."
+              : "No alerts match your current filter."}
+          </p>
+        </section>
+      ) : (
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filtered.map((alert) => (
+            <AlertNotificationCard
+              key={alert.id}
+              alert={alert}
+              onViewDetails={(al) => setSelectedAlert(al)}
+              onMarkReviewed={(id) => {
+                markAlertRead(id);
+                showToast({
+                  title: "Alert Reviewed",
+                  message: "Alert marked as reviewed.",
+                  type: "success",
+                });
+              }}
+            />
+          ))}
+        </section>
+      )}
 
       {/* Alert Detail Modal (preserves exact statistical calculation breakdown) */}
       {selectedAlert && (
@@ -257,7 +206,7 @@ export function AlertsPage() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-surface-card border border-border rounded-lg w-full max-w-lg p-lg shadow-2xl animate-scale-in space-y-md">
+          <div className="bg-surface-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-2xl animate-scale-in space-y-md">
             <div className="flex items-center justify-between border-b border-border pb-sm">
               <h2 className="font-display text-headline-sm text-on-surface">
                 Alert Details — {selectedAlert.roomName}

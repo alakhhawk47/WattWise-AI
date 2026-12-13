@@ -435,7 +435,7 @@ export function OnboardingPage() {
                   type="button"
                   onClick={handleStep1Next}
                   disabled={isSavingProfile}
-                  className="px-lg py-sm min-h-[42px] rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue inline-flex items-center gap-2 disabled:opacity-50"
+                  className="px-5 py-2.5 min-h-[42px] rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs inline-flex items-center gap-2 disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isSavingProfile && <Loader2 className="h-4 w-4 animate-spin" />}
                   Next →
@@ -576,7 +576,7 @@ export function OnboardingPage() {
                 <button
                   type="button"
                   onClick={handleStep2Next}
-                  className="px-lg py-sm min-h-[42px] rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue"
+                  className="px-5 py-2.5 min-h-[42px] rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs transition-colors cursor-pointer"
                 >
                   Next →
                 </button>
@@ -654,7 +654,7 @@ export function OnboardingPage() {
                   type="button"
                   onClick={handleSaveCollegeAndContinue}
                   disabled={isSavingCollege}
-                  className="px-lg py-sm min-h-[42px] rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue inline-flex items-center gap-2 disabled:opacity-50"
+                  className="px-5 py-2.5 min-h-[42px] rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs inline-flex items-center gap-2 disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isSavingCollege && <Loader2 className="h-4 w-4 animate-spin" />}
                   {isSavingCollege ? "Saving..." : "Save & Continue →"}
@@ -781,7 +781,7 @@ export function OnboardingPage() {
                   <button
                     type="button"
                     onClick={() => setStep(5)}
-                    className="px-lg py-sm min-h-[42px] rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue"
+                    className="px-5 py-2.5 min-h-[42px] rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs transition-colors cursor-pointer"
                   >
                     Continue →
                   </button>
@@ -805,7 +805,7 @@ export function OnboardingPage() {
                 </p>
               </div>
 
-              <div className="bg-surface border border-border rounded-lg p-lg grid grid-cols-1 sm:grid-cols-3 gap-md">
+              <div className="bg-surface border border-border rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-3 border-b border-border pb-sm">
                   <p className="font-label text-[11px] uppercase tracking-wider text-on-surface-muted">
                     INSTITUTION
@@ -848,7 +848,7 @@ export function OnboardingPage() {
                   type="button"
                   onClick={handleFinishOnboarding}
                   disabled={isCompleting}
-                  className="px-xl py-sm min-h-[42px] inline-flex items-center gap-2 rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue disabled:opacity-50"
+                  className="px-6 py-2.5 min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isCompleting && <Loader2 className="h-4 w-4 animate-spin" />}
                   {isCompleting ? "Launching..." : "Continue to Dashboard →"}

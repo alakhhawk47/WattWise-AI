@@ -391,7 +391,7 @@ export function ReportsPage() {
         <button
           type="button"
           onClick={() => setShowGenerateModal(true)}
-          className="px-md py-sm min-h-[42px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-lg hover:bg-slate-blue w-fit transition-colors"
+          className="px-4 py-2 min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs w-fit transition-colors cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Generate New Report
@@ -401,17 +401,17 @@ export function ReportsPage() {
       {statusNotice && (
         <div
           role="status"
-          className="rounded-lg bg-efficient-container border border-efficient/40 p-md flex items-center gap-sm animate-fade-in"
+          className="rounded-2xl bg-efficient-container border border-efficient/40 p-4 flex items-center gap-3 animate-fade-in"
         >
           <CheckCircle2 className="h-5 w-5 text-efficient shrink-0" />
           <p className="font-body text-body-md text-on-efficient-container">{statusNotice}</p>
         </div>
       )}
 
-      <section className="bg-surface-card border border-border rounded-lg p-md flex flex-wrap items-center gap-sm">
+      <section className="bg-surface-card border border-border rounded-2xl p-4 flex flex-wrap items-center gap-3 shadow-xs">
         <div className="relative flex-1 min-w-[200px]">
           <span
-            className="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-2.5 pointer-events-none"
+            className="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3.5 top-2.5 pointer-events-none"
             aria-hidden="true"
           >
             search
@@ -421,7 +421,7 @@ export function ReportsPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search reports..."
-            className="w-full pl-9 pr-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border text-body-md text-on-surface"
+            className="w-full pl-10 pr-4 py-2 min-h-[40px] rounded-full bg-surface border border-border text-body-md text-on-surface focus:outline-none focus:border-primary"
           />
         </div>
 
@@ -429,7 +429,7 @@ export function ReportsPage() {
           aria-label="Category filter"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="px-md py-xs min-h-[40px] rounded-[10px] bg-surface border border-border font-label text-label-md text-on-surface"
+          className="px-3.5 py-2 min-h-[40px] rounded-xl bg-surface border border-border font-label text-label-md text-on-surface focus:outline-none focus:border-primary"
         >
           <option value="all">All Categories</option>
           {REPORT_TYPES.map((t) => (
@@ -441,36 +441,36 @@ export function ReportsPage() {
       </section>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {[1, 2].map((n) => (
-            <div key={n} className="h-48 rounded-lg border border-border bg-surface-card p-lg shimmer" />
+            <div key={n} className="h-48 rounded-2xl border border-border bg-surface-card p-6 shimmer" />
           ))}
         </div>
       ) : filteredReports.length === 0 ? (
-        <section className="rounded-lg border border-dashed border-border bg-surface-card p-2xl text-center space-y-sm">
+        <section className="rounded-2xl border border-dashed border-border bg-surface-card p-12 text-center space-y-2 shadow-sm">
           <p className="font-display text-headline-sm text-on-surface">No reports available</p>
           <p className="font-body text-body-md text-on-surface-muted">
             Click &ldquo;Generate New Report&rdquo; to export a PDF summary of your energy usage.
           </p>
         </section>
       ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredReports.map((report) => {
             const isAudit = report.category === "Audit";
             const isDownloading = downloadingId === report.id;
             return (
               <article
                 key={report.id}
-                className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md"
+                className="bg-surface-card border border-border rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4"
               >
-                <div className="flex flex-col gap-xs">
-                  <div className="flex items-center justify-between gap-sm">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-3">
                     <span
                       className={cn(
-                        "px-sm py-xs rounded-full font-label text-label-sm",
+                        "px-2.5 py-0.5 rounded-full font-label text-[11px] font-semibold",
                         isAudit
-                          ? "bg-warning-container text-on-warning-container"
-                          : "bg-mist-blue text-on-mist-blue"
+                          ? "bg-orange-container text-on-orange-container"
+                          : "bg-info-container text-on-info-container"
                       )}
                     >
                       {report.category}
@@ -480,7 +480,7 @@ export function ReportsPage() {
                     </span>
                   </div>
 
-                  <h2 className="font-display text-headline-sm text-on-surface mt-xs">
+                  <h2 className="font-display text-headline-sm text-on-surface mt-1">
                     {report.title}
                   </h2>
                   <p className="font-body text-body-md text-on-surface-muted">
@@ -492,12 +492,12 @@ export function ReportsPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-sm pt-sm border-t border-border">
+                <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
                   <button
                     type="button"
                     onClick={() => handleDownload(report)}
                     disabled={isDownloading}
-                    className="px-md py-sm min-h-[40px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue disabled:opacity-50"
+                    className="px-4 py-2 min-h-[40px] inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     {isDownloading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -533,28 +533,28 @@ export function ReportsPage() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-surface-card border border-border rounded-lg w-full max-w-md p-lg shadow-2xl animate-scale-in flex flex-col gap-md">
-            <div className="flex items-center justify-between border-b border-border pb-sm">
+          <div className="bg-surface-card border border-border rounded-2xl w-full max-w-md p-6 shadow-2xl animate-scale-in flex flex-col gap-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="font-display text-headline-sm text-on-surface">Generate New Report</h2>
               <button
                 type="button"
                 onClick={() => setShowGenerateModal(false)}
                 disabled={isGenerating}
                 aria-label="Close modal"
-                className="p-1.5 rounded-sm text-on-surface-muted hover:bg-pale-sky"
+                className="p-1.5 rounded-lg text-on-surface-muted hover:bg-pale-sky cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <label className="flex flex-col gap-xs">
+            <label className="flex flex-col gap-1.5">
               <span className="font-label text-label-md text-on-surface">Report Category</span>
               <select
                 value={selectedType}
                 onChange={(e) =>
                   setSelectedType(e.target.value as "Weekly" | "Monthly" | "Carbon" | "Audit")
                 }
-                className="px-md py-sm min-h-[42px] rounded-[10px] bg-surface border border-border text-body-md text-on-surface"
+                className="px-3.5 py-2.5 min-h-[42px] rounded-xl bg-surface border border-border text-body-md text-on-surface focus:outline-none focus:border-primary"
               >
                 <option value="Weekly">Weekly Consumption Summary</option>
                 <option value="Monthly">Monthly Energy &amp; Efficiency Summary</option>
@@ -563,12 +563,12 @@ export function ReportsPage() {
               </select>
             </label>
 
-            <div className="flex justify-end gap-sm pt-sm border-t border-border">
+            <div className="flex justify-end gap-2.5 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setShowGenerateModal(false)}
                 disabled={isGenerating}
-                className="px-md py-sm min-h-[40px] rounded-[10px] border border-border font-label text-label-md text-on-surface hover:bg-pale-sky"
+                className="px-4 py-2 min-h-[40px] rounded-xl border border-border font-label text-label-md text-on-surface hover:bg-pale-sky cursor-pointer"
               >
                 Cancel
               </button>
@@ -576,7 +576,7 @@ export function ReportsPage() {
                 type="button"
                 onClick={handleGenerateReport}
                 disabled={isGenerating}
-                className="px-lg py-sm min-h-[40px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue disabled:opacity-50"
+                className="px-5 py-2 min-h-[40px] inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
               >
                 {isGenerating && <Loader2 className="h-4 w-4 animate-spin" />}
                 {isGenerating ? "Generating..." : "Create Report"}

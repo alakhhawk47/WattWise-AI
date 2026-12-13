@@ -273,7 +273,7 @@ export function SettingsPage() {
                   <button
                     type="submit"
                     disabled={isSavingProfile}
-                    className="px-md py-xs min-h-[38px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue disabled:opacity-50"
+                    className="px-4 py-2 min-h-[38px] inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     {isSavingProfile ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -288,7 +288,7 @@ export function SettingsPage() {
           </section>
 
           {/* Institution & Classrooms Shortcut Card */}
-          <section className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <section className="bg-surface-card border border-border rounded-2xl p-6 shadow-sm flex flex-col gap-md">
             <div className="flex items-center justify-between border-b border-border pb-sm">
               <h2 className="font-display text-headline-sm text-on-surface">
                 Institution & Classrooms

@@ -161,25 +161,42 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
           <Link
             to="/institution"
             title={`${college.institution_name}${college.campus_name ? ` — ${college.campus_name}` : ""}`}
-            className="hidden sm:inline-flex items-center gap-xs max-w-[220px] truncate px-sm py-xs rounded-full bg-pale-sky border border-border font-label text-label-md text-on-surface-muted hover:text-primary hover:border-primary/30 transition-colors"
+            className="hidden xl:inline-flex items-center gap-1.5 max-w-[200px] truncate px-3 py-1 rounded-full bg-pale-sky border border-border font-label text-[12px] font-medium text-on-surface-muted hover:text-primary hover:border-primary/40 transition-colors"
           >
             <span className="truncate">{college.institution_name}</span>
           </Link>
         )}
 
-        <button
-          type="button"
-          onClick={() => setDataMode(dataMode === "campus" ? "reference" : "campus")}
-          title="Switch between My Campus and Explore Demo"
-          className={cn(
-            "hidden lg:inline-flex items-center gap-xs px-sm py-xs rounded-full border font-label text-[11px] transition-colors shrink-0",
-            dataMode === "reference"
-              ? "bg-info-container border-info/30 text-on-info-container"
-              : "bg-efficient-container border-efficient/30 text-on-efficient-container"
-          )}
+        <div
+          role="group"
+          aria-label="Dashboard mode switch"
+          className="hidden md:inline-flex items-center rounded-full bg-pale-sky border border-border p-0.5 shrink-0"
         >
-          {dataMode === "reference" ? "Explore Demo" : "My Campus"}
-        </button>
+          <button
+            type="button"
+            onClick={() => setDataMode("campus")}
+            className={cn(
+              "px-3 py-1 rounded-full font-label text-[12px] font-semibold transition-all cursor-pointer",
+              dataMode === "campus"
+                ? "bg-primary text-on-primary shadow-xs"
+                : "text-on-surface-muted hover:text-on-surface"
+            )}
+          >
+            My Campus
+          </button>
+          <button
+            type="button"
+            onClick={() => setDataMode("reference")}
+            className={cn(
+              "px-3 py-1 rounded-full font-label text-[12px] font-semibold transition-all cursor-pointer",
+              dataMode === "reference"
+                ? "bg-primary text-on-primary shadow-xs"
+                : "text-on-surface-muted hover:text-on-surface"
+            )}
+          >
+            Explore Demo
+          </button>
+        </div>
       </div>
 
       {/* Right section: search, theme toggle, notifications dropdown, user pill */}
@@ -202,7 +219,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
             onFocus={() => setShowSearchResults(true)}
             placeholder="Search classrooms..."
             aria-label="Search classrooms, status or alerts"
-            className="w-full pl-9 pr-8 py-xs min-h-[40px] rounded-[10px] bg-surface border border-border text-body-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+            className="w-full pl-9 pr-8 py-1.5 min-h-[40px] rounded-full bg-surface border border-border text-body-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
           />
           {searchQuery && (
             <button
@@ -216,7 +233,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
           )}
 
           {showSearchResults && searchQuery.trim().length > 0 && (
-            <div className="absolute right-0 top-full mt-2 w-80 rounded-lg border border-border bg-surface-card p-sm shadow-xl z-50 animate-slide-up">
+            <div className="absolute right-0 top-full mt-2 w-80 rounded-2xl border border-border bg-surface-card p-3 shadow-xl z-50 animate-slide-up">
               <p className="px-2 py-1 font-label text-[11px] uppercase tracking-wider text-on-surface-muted">
                 Classroom Results ({matchingClassrooms.length})
               </p>
@@ -288,7 +305,7 @@ export function TopNav({ onMenuToggle }: TopNavProps) {
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 top-full mt-2 w-[calc(100vw-32px)] sm:w-80 rounded-lg border border-border bg-surface-card p-md shadow-xl z-50 animate-slide-up">
+            <div className="absolute right-0 top-full mt-2 w-[calc(100vw-32px)] sm:w-80 rounded-2xl border border-border bg-surface-card p-4 shadow-xl z-50 animate-slide-up">
               <div className="flex items-center justify-between pb-sm border-b border-border">
                 <div className="flex items-center gap-2">
                   <h4 className="font-title text-title-md text-on-surface">Notifications</h4>

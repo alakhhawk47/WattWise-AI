@@ -139,7 +139,7 @@ export function InstitutionProfilePage() {
           <button
             type="button"
             onClick={() => setIsEditing(true)}
-            className="px-md py-sm min-h-[42px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-lg hover:bg-slate-blue w-fit transition-colors"
+            className="px-4 py-2 min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs w-fit transition-colors cursor-pointer"
           >
             <Pencil className="h-4 w-4" />
             Edit Details
@@ -345,7 +345,7 @@ export function InstitutionProfilePage() {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-lg py-sm min-h-[42px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue disabled:opacity-50"
+                  className="px-5 py-2 min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isSaving ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

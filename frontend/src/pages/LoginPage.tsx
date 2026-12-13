@@ -51,17 +51,17 @@ export function LoginPage() {
         alt="Misty mountain landscape"
         className="fixed inset-0 w-full h-full object-cover"
       />
-      <div className="fixed inset-0 bg-primary/45" aria-hidden="true" />
+      <div className="fixed inset-0 bg-[#172B4D]/55" aria-hidden="true" />
 
-      <main className="relative z-10 w-full max-w-[980px] bg-surface-card border border-border rounded-xl shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      <main className="relative z-10 w-full max-w-[980px] bg-surface-card border border-border rounded-2xl shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left Atmospheric Photo Panel */}
-        <section className="lg:col-span-6 relative min-h-[280px] lg:min-h-[540px] p-xl flex flex-col justify-between text-on-primary">
+        <section className="lg:col-span-6 relative min-h-[280px] lg:min-h-[540px] p-xl flex flex-col justify-between text-white">
           <img
             src={authMountainsImg}
             alt="Misty blue mountain ridges"
             className="absolute inset-0 w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-primary/65" aria-hidden="true" />
+          <div className="absolute inset-0 bg-[#172B4D]/75" aria-hidden="true" />
 
           <div className="relative z-10">
             <Link to="/" aria-label="Back to home">
@@ -70,13 +70,13 @@ export function LoginPage() {
           </div>
 
           <div className="relative z-10 flex flex-col gap-sm">
-            <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
+            <span className="font-label text-label-sm uppercase tracking-widest text-sky-200">
               Campus Sustainability
             </span>
-            <h1 className="font-display text-headline-lg-mobile md:text-headline-lg text-on-primary text-balance">
+            <h1 className="font-display text-headline-lg-mobile md:text-headline-lg text-white text-balance">
               A Smarter Way to Power the Campus of Tomorrow.
             </h1>
-            <p className="font-body text-body-md text-pale-sky">
+            <p className="font-body text-body-md text-slate-100">
               Monitor classroom energy consumption, detect wastage, and guide institutional
               sustainability decisions.
             </p>

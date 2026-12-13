@@ -79,7 +79,7 @@ export function ClassroomDetailPage() {
         <button
           type="button"
           onClick={() => navigate("/classrooms")}
-          className="rounded-[10px] bg-primary px-lg py-sm font-label text-label-md text-on-primary hover:bg-slate-blue"
+          className="rounded-xl bg-primary px-5 py-2.5 font-label text-label-md font-semibold text-on-primary hover:bg-primary/90 shadow-xs transition-colors cursor-pointer"
         >
           Back to Classrooms
         </button>
@@ -238,7 +238,7 @@ export function ClassroomDetailPage() {
           type="button"
           onClick={() => setShowCsvModal(true)}
           disabled={roomMeters.length === 0}
-          className="px-md py-xs min-h-[38px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue disabled:opacity-50"
+          className="px-4 py-2 min-h-[38px] inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors cursor-pointer"
         >
           <Upload className="h-4 w-4" />
           Import CSV
@@ -277,11 +277,25 @@ export function ClassroomDetailPage() {
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={roomTrendData} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
-                  <XAxis dataKey="hour" tick={{ fill: "#526E80", fontSize: 12 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
-                  <YAxis tick={{ fill: "#526E80", fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
-                  <Area type="monotone" dataKey="power" name={`Measured (${classroom.latestReadingUnit || "kWh"})`} stroke="#263B4A" strokeWidth={2.5} fill="#DCE9EF" />
+                  <defs>
+                    <linearGradient id="classroomDetailFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--chart-stroke)" stopOpacity={0.32} />
+                      <stop offset="95%" stopColor="var(--chart-stroke)" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="4 4" stroke="var(--chart-grid)" vertical={false} />
+                  <XAxis dataKey="hour" tick={{ fill: "var(--chart-tick)", fontSize: 12 }} axisLine={{ stroke: "var(--chart-grid)" }} tickLine={false} />
+                  <YAxis tick={{ fill: "var(--chart-tick)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "var(--chart-tooltip-bg)",
+                      borderColor: "var(--chart-tooltip-border)",
+                      color: "var(--chart-tooltip-text)",
+                      borderRadius: "12px",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Area type="monotone" dataKey="power" name={`Measured (${classroom.latestReadingUnit || "kWh"})`} stroke="var(--chart-stroke)" strokeWidth={2.5} fill="url(#classroomDetailFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>

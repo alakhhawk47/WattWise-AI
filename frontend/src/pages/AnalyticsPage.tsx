@@ -187,7 +187,7 @@ export function AnalyticsPage() {
 
           <Link
             to="/reports"
-            className="px-md py-sm min-h-[40px] inline-flex items-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue"
+            className="px-4 py-2 min-h-[40px] inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs transition-colors"
           >
             Export Report →
           </Link>
@@ -195,7 +195,7 @@ export function AnalyticsPage() {
       </div>
 
       {/* Building / Meter Filter Bar */}
-      <section className="bg-surface-card border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+      <section className="bg-surface-card border border-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-sm">
           <label className="flex items-center gap-xs">
             <span className="font-label text-label-md text-on-surface-muted">
@@ -249,7 +249,7 @@ export function AnalyticsPage() {
 
       {/* Clean Empty State */}
       {!activeAnalysis || activeAnalysis.totalReadings === 0 ? (
-        <section className="rounded-lg border border-dashed border-border bg-surface-card p-2xl text-center space-y-sm">
+        <section className="rounded-2xl border border-dashed border-border bg-surface-card p-12 text-center space-y-3 shadow-sm">
           <h2 className="font-display text-headline-md text-on-surface">
             No consumption data to analyze yet.
           </h2>
@@ -258,10 +258,10 @@ export function AnalyticsPage() {
               ? "Select a sample building above to view its historical charts."
               : "Add an electricity meter and upload or enter readings from the Dashboard to see trends and hourly profiles."}
           </p>
-          <div className="flex justify-center gap-sm pt-xs">
+          <div className="flex justify-center gap-3 pt-2">
             <Link
               to="/dashboard"
-              className="px-lg py-sm rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue"
+              className="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-md hover:bg-primary/90 shadow-xs transition-colors"
             >
               Go to Dashboard
             </Link>
@@ -269,7 +269,7 @@ export function AnalyticsPage() {
               <button
                 type="button"
                 onClick={() => setDataMode("reference")}
-                className="px-lg py-sm rounded-[10px] border border-border font-label text-label-md text-on-surface hover:bg-pale-sky"
+                className="px-5 py-2.5 rounded-xl border border-border font-label text-label-md text-on-surface hover:bg-pale-sky transition-colors"
               >
                 Explore Demo
               </button>
@@ -281,58 +281,58 @@ export function AnalyticsPage() {
           {/* Clean Summary KPIs */}
           <section
             className={cn(
-              "grid grid-cols-1 sm:grid-cols-2 gap-md",
+              "grid grid-cols-1 sm:grid-cols-2 gap-4",
               showVacantCard ? "lg:grid-cols-4" : "lg:grid-cols-3"
             )}
           >
-            <div className="min-w-0 bg-surface-card border border-border rounded-lg p-md shadow-sm">
+            <div className="min-w-0 bg-surface-card border border-border rounded-2xl p-5 shadow-sm">
               <p className="font-label text-label-md text-on-surface-muted">
                 {activeAnalysis.totalConsumption !== null ? "Total Energy" : "Average Reading"}
               </p>
-              <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
+              <p className="font-display text-2xl font-bold text-on-surface tabular-nums mt-1.5">
                 {activeAnalysis.totalConsumption !== null
                   ? `${activeAnalysis.totalConsumption.toLocaleString()} ${activeUnit}`
                   : `${activeAnalysis.averageValue} ${activeUnit}`}
               </p>
-              <p className="font-body text-body-sm text-on-surface-muted">
+              <p className="font-body text-body-sm text-on-surface-muted mt-1">
                 Across {activeAnalysis.totalReadings.toLocaleString()} readings
               </p>
             </div>
 
-            <div className="min-w-0 bg-surface-card border border-border rounded-lg p-md shadow-sm">
+            <div className="min-w-0 bg-surface-card border border-border rounded-2xl p-5 shadow-sm">
               <p className="font-label text-label-md text-on-surface-muted">
                 {activeAnalysis.totalConsumption !== null
                   ? "Average Daily Energy"
                   : "Average Reading"}
               </p>
-              <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
+              <p className="font-display text-2xl font-bold text-on-surface tabular-nums mt-1.5">
                 {dailyAvg.toLocaleString()} {activeUnit}
               </p>
-              <p className="font-body text-body-sm text-on-surface-muted">
+              <p className="font-body text-body-sm text-on-surface-muted mt-1">
                 {isHourlyKwh ? "Typical hourly reading" : "Typical reading"}:{" "}
                 {activeAnalysis.medianValue} {activeUnit}
               </p>
             </div>
 
-            <div className="min-w-0 bg-surface-card border border-border rounded-lg p-md shadow-sm">
+            <div className="min-w-0 bg-surface-card border border-border rounded-2xl p-5 shadow-sm">
               <p className="font-label text-label-md text-on-surface-muted">
                 {isHourlyKwh ? "Peak Hourly Usage" : "Peak Reading"}
               </p>
-              <p className="font-display text-headline-md text-on-danger-container tabular-nums mt-xs">
+              <p className="font-display text-2xl font-bold text-danger tabular-nums mt-1.5">
                 {activeAnalysis.peakValue} {activeUnit}
               </p>
-              <p className="font-body text-body-sm text-on-surface-muted">
+              <p className="font-body text-body-sm text-on-surface-muted mt-1">
                 {activeAnalysis.anomalies.length} unusual spike(s) detected
               </p>
             </div>
 
             {showVacantCard && (
-              <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+              <div className="bg-surface-card border border-border rounded-2xl p-5 shadow-sm">
                 <p className="font-label text-label-md text-on-surface-muted">Unoccupied Usage</p>
-                <p className="font-display text-headline-md text-efficient tabular-nums mt-xs">
+                <p className="font-display text-2xl font-bold text-efficient tabular-nums mt-1.5">
                   {activeAnalysis.idleReport.idleEnergyTotal} {activeAnalysis.idleReport.unit}
                 </p>
-                <p className="font-body text-body-sm text-on-surface-muted">
+                <p className="font-body text-body-sm text-on-surface-muted mt-1">
                   From {activeAnalysis.idleReport.vacantIntervalsCount} logged vacant hrs
                 </p>
               </div>
@@ -340,9 +340,9 @@ export function AnalyticsPage() {
           </section>
 
           {/* Charts */}
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Daily Trend */}
-            <article className="min-w-0 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <article className="min-w-0 bg-surface-card border border-border rounded-2xl p-6 shadow-sm flex flex-col gap-3">
               <div>
                 <h2 className="font-display text-headline-sm text-on-surface">
                   Daily Consumption Trend
@@ -354,19 +354,27 @@ export function AnalyticsPage() {
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={dailyData} margin={{ top: 10, right: 10, left: -12, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: "#526E80", fontSize: 10 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
-                    <YAxis tick={{ fill: "#526E80", fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
-                    <Bar dataKey="totalOrAvg" name={`Measured (${activeUnit})`} fill="#5D87A1" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                    <Bar dataKey="baselineMedian" name={`Typical Baseline (${activeUnit})`} fill="#B77B69" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <CartesianGrid strokeDasharray="4 4" stroke="var(--chart-grid)" vertical={false} />
+                    <XAxis dataKey="date" tick={{ fill: "var(--chart-tick)", fontSize: 10 }} axisLine={{ stroke: "var(--chart-grid)" }} tickLine={false} />
+                    <YAxis tick={{ fill: "var(--chart-tick)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "var(--chart-tooltip-bg)",
+                        borderColor: "var(--chart-tooltip-border)",
+                        color: "var(--chart-tooltip-text)",
+                        borderRadius: "12px",
+                        fontSize: "12px",
+                      }}
+                    />
+                    <Bar dataKey="totalOrAvg" name={`Measured (${activeUnit})`} fill="var(--chart-stroke)" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="baselineMedian" name={`Typical Baseline (${activeUnit})`} fill="var(--chart-accent)" radius={[5, 5, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </article>
 
             {/* Hourly Consumption Profile */}
-            <article className="min-w-0 bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <article className="min-w-0 bg-surface-card border border-border rounded-2xl p-6 shadow-sm flex flex-col gap-3">
               <div>
                 <h2 className="font-display text-headline-sm text-on-surface">
                   Hourly Usage Pattern
@@ -378,12 +386,26 @@ export function AnalyticsPage() {
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={hourlyData} margin={{ top: 10, right: 10, left: -12, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
-                    <XAxis dataKey="hour" tick={{ fill: "#526E80", fontSize: 11 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
-                    <YAxis tick={{ fill: "#526E80", fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
-                    <Area type="monotone" dataKey="upperFence" name={`Upper Threshold (${activeUnit})`} stroke="#B77B69" strokeWidth={2} strokeDasharray="4 4" fill="#FAF0DF" fillOpacity={0.25} isAnimationActive={false} />
-                    <Area type="monotone" dataKey="median" name={`Typical Hourly (${activeUnit})`} stroke="#5D87A1" strokeWidth={2.5} fill="#DCE9EF" fillOpacity={0.45} isAnimationActive={false} />
+                    <defs>
+                      <linearGradient id="analyticsHourlyFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--chart-stroke)" stopOpacity={0.32} />
+                        <stop offset="95%" stopColor="var(--chart-stroke)" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="4 4" stroke="var(--chart-grid)" vertical={false} />
+                    <XAxis dataKey="hour" tick={{ fill: "var(--chart-tick)", fontSize: 11 }} axisLine={{ stroke: "var(--chart-grid)" }} tickLine={false} />
+                    <YAxis tick={{ fill: "var(--chart-tick)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "var(--chart-tooltip-bg)",
+                        borderColor: "var(--chart-tooltip-border)",
+                        color: "var(--chart-tooltip-text)",
+                        borderRadius: "12px",
+                        fontSize: "12px",
+                      }}
+                    />
+                    <Area type="monotone" dataKey="upperFence" name={`Upper Threshold (${activeUnit})`} stroke="var(--chart-accent)" strokeWidth={2} strokeDasharray="4 4" fill="var(--chart-accent)" fillOpacity={0.12} isAnimationActive={false} />
+                    <Area type="monotone" dataKey="median" name={`Typical Hourly (${activeUnit})`} stroke="var(--chart-stroke)" strokeWidth={2.5} fill="url(#analyticsHourlyFill)" isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -392,9 +414,9 @@ export function AnalyticsPage() {
 
           {/* Weekday/Weekend or Campus Building Comparison */}
           {(dayTypeComparison.length > 0 || campusBuildingComparison.length > 1) && (
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {dayTypeComparison.length > 0 && (
-                <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+                <article className="bg-surface-card border border-border rounded-2xl p-6 shadow-sm flex flex-col gap-3">
                   <div>
                     <h2 className="font-display text-headline-sm text-on-surface">
                       Weekday vs Weekend Average
@@ -406,11 +428,19 @@ export function AnalyticsPage() {
                   <div className="h-52 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={dayTypeComparison} margin={{ top: 10, right: 16, left: -8, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
-                        <XAxis dataKey="label" tick={{ fill: "#526E80", fontSize: 12 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
-                        <YAxis tick={{ fill: "#526E80", fontSize: 11 }} axisLine={false} tickLine={false} />
-                        <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
-                        <Bar dataKey="average" name={`Average (${activeUnit})`} fill="#5D87A1" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                        <CartesianGrid strokeDasharray="4 4" stroke="var(--chart-grid)" vertical={false} />
+                        <XAxis dataKey="label" tick={{ fill: "var(--chart-tick)", fontSize: 12 }} axisLine={{ stroke: "var(--chart-grid)" }} tickLine={false} />
+                        <YAxis tick={{ fill: "var(--chart-tick)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: "var(--chart-tooltip-bg)",
+                            borderColor: "var(--chart-tooltip-border)",
+                            color: "var(--chart-tooltip-text)",
+                            borderRadius: "12px",
+                            fontSize: "12px",
+                          }}
+                        />
+                        <Bar dataKey="average" name={`Average (${activeUnit})`} fill="var(--chart-stroke)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -418,7 +448,7 @@ export function AnalyticsPage() {
               )}
 
               {campusBuildingComparison.length > 1 && (
-                <article className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+                <article className="bg-surface-card border border-border rounded-2xl p-6 shadow-sm flex flex-col gap-3">
                   <div>
                     <h2 className="font-display text-headline-sm text-on-surface">
                       Building Comparison
@@ -430,11 +460,19 @@ export function AnalyticsPage() {
                   <div className="h-52 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={campusBuildingComparison} margin={{ top: 10, right: 16, left: -8, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="4 4" stroke="#E8E3DA" vertical={false} />
-                        <XAxis dataKey="building" tick={{ fill: "#526E80", fontSize: 12 }} axisLine={{ stroke: "#E8E3DA" }} tickLine={false} />
-                        <YAxis tick={{ fill: "#526E80", fontSize: 11 }} axisLine={false} tickLine={false} />
-                        <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E8E3DA", borderRadius: "10px", fontSize: "12px" }} />
-                        <Bar dataKey="total" name="Measured (kWh)" fill="#5D87A1" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                        <CartesianGrid strokeDasharray="4 4" stroke="var(--chart-grid)" vertical={false} />
+                        <XAxis dataKey="building" tick={{ fill: "var(--chart-tick)", fontSize: 12 }} axisLine={{ stroke: "var(--chart-grid)" }} tickLine={false} />
+                        <YAxis tick={{ fill: "var(--chart-tick)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: "var(--chart-tooltip-bg)",
+                            borderColor: "var(--chart-tooltip-border)",
+                            color: "var(--chart-tooltip-text)",
+                            borderRadius: "12px",
+                            fontSize: "12px",
+                          }}
+                        />
+                        <Bar dataKey="total" name="Measured (kWh)" fill="var(--chart-stroke)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -444,7 +482,7 @@ export function AnalyticsPage() {
           )}
 
           {/* Optional Collapsible Hourly Breakdown */}
-          <section className="bg-surface-card border border-border rounded-lg shadow-sm overflow-hidden">
+          <section className="bg-surface-card border border-border rounded-2xl shadow-sm overflow-hidden">
             <div className="p-lg border-b border-border flex items-center justify-between gap-sm">
               <div>
                 <h2 className="font-display text-headline-sm text-on-surface">
@@ -515,7 +553,7 @@ export function AnalyticsPage() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-surface-card border border-border rounded-lg w-full max-w-md p-lg shadow-2xl animate-scale-in space-y-md">
+          <div className="bg-surface-card border border-border rounded-2xl w-full max-w-md p-6 shadow-2xl animate-scale-in space-y-md">
             <div className="flex items-center justify-between border-b border-border pb-sm">
               <h2 className="font-display text-headline-sm text-on-surface">Dataset Details</h2>
               <button

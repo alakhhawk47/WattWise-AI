@@ -108,13 +108,13 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
       <aside
         aria-label="Main sidebar navigation"
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-[250px] shrink-0 bg-surface-card border-r border-border min-h-screen flex flex-col justify-between p-md transition-transform duration-surface-enter ease-surface-enter lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 w-[250px] shrink-0 bg-surface-card border-r border-border min-h-screen flex flex-col justify-between p-4 transition-transform duration-surface-enter ease-surface-enter lg:static lg:translate-x-0",
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex flex-col gap-lg overflow-y-auto pr-0.5">
+        <div className="flex flex-col gap-6 overflow-y-auto pr-0.5">
           {/* Brand */}
-          <div className="flex items-center justify-between px-sm pt-xs">
+          <div className="flex items-center justify-between px-2 pt-1">
             <Link to="/dashboard" onClick={handleNavClick} className="min-w-0">
               <WattWiseLogo />
             </Link>
@@ -122,7 +122,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
               type="button"
               onClick={onToggle}
               aria-label="Close navigation"
-              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-sm text-on-surface-muted hover:bg-pale-sky hover:text-on-surface"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl text-on-surface-muted hover:bg-pale-sky hover:text-on-surface"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 close
@@ -131,10 +131,10 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
           </div>
 
           {/* Categorized Navigation */}
-          <nav className="flex flex-col gap-md" aria-label="Sidebar main menu">
+          <nav className="flex flex-col gap-5" aria-label="Sidebar main menu">
             {navGroups.map((group) => (
-              <div key={group.label} className="flex flex-col gap-xs">
-                <p className="px-sm font-label text-[11px] uppercase tracking-widest text-on-surface-muted/80">
+              <div key={group.label} className="flex flex-col gap-1">
+                <p className="px-3 font-label text-[11px] font-semibold uppercase tracking-widest text-on-surface-muted/75">
                   {group.label}
                 </p>
                 {group.items.map((item) => {
@@ -145,17 +145,17 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                       to={item.href}
                       onClick={handleNavClick}
                       className={cn(
-                        "flex items-center justify-between px-sm py-sm min-h-[42px] rounded-sm font-label text-label-lg transition-colors duration-state-change",
+                        "flex items-center justify-between px-3 py-2.5 min-h-[42px] rounded-xl font-label text-[13.5px] transition-all duration-state-change",
                         active
-                          ? "bg-mist-blue text-on-mist-blue font-semibold"
-                          : "text-on-surface-muted hover:bg-pale-sky/70 hover:text-on-surface"
+                          ? "bg-mist-blue text-on-mist-blue font-semibold shadow-xs"
+                          : "text-on-surface-muted font-medium hover:bg-pale-sky hover:text-on-surface"
                       )}
                     >
-                      <span className="flex items-center gap-sm min-w-0">
+                      <span className="flex items-center gap-3 min-w-0">
                         <span
                           className={cn(
-                            "material-symbols-outlined text-[18px] shrink-0",
-                            active ? "text-primary" : "text-on-surface-muted"
+                            "material-symbols-outlined text-[19px] shrink-0",
+                            active ? "text-on-mist-blue" : "text-on-surface-muted"
                           )}
                           aria-hidden="true"
                         >
@@ -165,7 +165,14 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                       </span>
 
                       {item.showUnreadBadge && unreadCount > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-danger-container text-on-danger-container font-label text-[11px] font-semibold tabular-nums shrink-0">
+                        <span
+                          className={cn(
+                            "px-2 py-0.5 rounded-full font-label text-[11px] font-semibold tabular-nums shrink-0",
+                            active
+                              ? "bg-on-mist-blue/15 text-on-mist-blue"
+                              : "bg-danger-container text-on-danger-container"
+                          )}
+                        >
                           {unreadCount < 10 ? `0${unreadCount}` : unreadCount}
                         </span>
                       )}
@@ -178,11 +185,11 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
         </div>
 
         {/* Footer */}
-        <div className="pt-md border-t border-border flex flex-col gap-sm mt-md shrink-0">
+        <div className="pt-4 border-t border-border flex flex-col gap-2.5 mt-4 shrink-0">
           <Link
             to="/settings"
             onClick={handleNavClick}
-            className="bg-pale-sky/80 hover:bg-pale-sky border border-border rounded-lg p-sm flex items-center gap-sm transition-colors"
+            className="bg-pale-sky/80 hover:bg-pale-sky border border-border rounded-xl p-2.5 flex items-center gap-3 transition-colors"
           >
             {avatarUrl ? (
               <img

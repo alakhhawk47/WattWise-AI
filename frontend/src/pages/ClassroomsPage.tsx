@@ -149,7 +149,7 @@ export function ClassroomsPage() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="px-md py-sm min-h-[42px] inline-flex items-center justify-center gap-xs rounded-[10px] bg-primary text-on-primary font-label text-label-lg hover:bg-slate-blue w-fit transition-colors"
+          className="px-4 py-2 min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs w-fit transition-colors cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Add Classroom
@@ -157,36 +157,36 @@ export function ClassroomsPage() {
       </div>
 
       {/* 4 Summary Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
-        <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-surface-card border border-border rounded-2xl p-5 shadow-sm">
           <p className="font-label text-label-md text-on-surface-muted">Total Classrooms</p>
-          <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
+          <p className="font-display text-2xl font-bold text-on-surface tabular-nums mt-1.5">
             {classrooms.length}
           </p>
         </div>
-        <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+        <div className="bg-surface-card border border-border rounded-2xl p-5 shadow-sm">
           <p className="font-label text-label-md text-on-surface-muted">Total Seat Capacity</p>
-          <p className="font-display text-headline-md text-on-surface tabular-nums mt-xs">
+          <p className="font-display text-2xl font-bold text-on-surface tabular-nums mt-1.5">
             {summary.totalCapacity}{" "}
             <span className="font-body text-body-sm text-on-surface-muted font-normal">seats</span>
           </p>
         </div>
-        <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+        <div className="bg-surface-card border border-border rounded-2xl p-5 shadow-sm">
           <p className="font-label text-label-md text-on-surface-muted">Rooms with Meter Data</p>
-          <p className="font-display text-headline-md text-primary tabular-nums mt-xs">
+          <p className="font-display text-2xl font-bold text-primary tabular-nums mt-1.5">
             {summary.meteredRooms} / {classrooms.length}
           </p>
         </div>
-        <div className="bg-surface-card border border-border rounded-lg p-md shadow-sm">
+        <div className="bg-surface-card border border-border rounded-2xl p-5 shadow-sm">
           <p className="font-label text-label-md text-on-surface-muted">Rooms with Occupancy Logs</p>
-          <p className="font-display text-headline-md text-efficient tabular-nums mt-xs">
+          <p className="font-display text-2xl font-bold text-efficient tabular-nums mt-1.5">
             {summary.roomsWithOcc} / {classrooms.length}
           </p>
         </div>
       </section>
 
       {/* Filter Bar */}
-      <section className="bg-surface-card border border-border rounded-lg p-md flex flex-col lg:flex-row lg:items-center justify-between gap-md">
+      <section className="bg-surface-card border border-border rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-sm flex-1">
           <div className="relative flex-1 min-w-[200px] max-w-xs">
             <span
@@ -289,7 +289,7 @@ export function ClassroomsPage() {
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="inline-flex items-center gap-xs px-lg py-sm min-h-[42px] rounded-[10px] bg-primary text-on-primary font-label text-label-lg hover:bg-slate-blue"
+            className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs transition-colors cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             Add First Classroom

@@ -1,29 +1,55 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark";
+const THEME_STORAGE_KEY = "wattwise-theme";
 
-export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("wattwise-theme") as Theme | null;
-      if (stored) return stored;
-      return window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
-    }
-    return "light";
-  });
+let currentTheme: Theme = (() => {
+  if (typeof window === "undefined") return "light";
+  const stored = localStorage.getItem(THEME_STORAGE_KEY);
+  return stored === "dark" ? "dark" : "light";
+})();
 
-  useEffect(() => {
+const listeners = new Set<() => void>();
+
+function applyThemeToDocument(next: Theme) {
+  if (typeof document !== "undefined") {
     const root = document.documentElement;
     root.classList.remove("light", "dark");
-    root.classList.add(theme);
-    localStorage.setItem("wattwise-theme", theme);
+    root.classList.add(next);
+  }
+  if (typeof window !== "undefined") {
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+  }
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getSnapshot(): Theme {
+  return currentTheme;
+}
+
+export function useTheme() {
+  const theme = useSyncExternalStore(subscribe, getSnapshot, (): Theme => "light");
+
+  useEffect(() => {
+    applyThemeToDocument(theme);
   }, [theme]);
+
+  const setTheme = useCallback((next: Theme | ((prev: Theme) => Theme)) => {
+    const resolved = typeof next === "function" ? next(currentTheme) : next;
+    if (resolved !== currentTheme) {
+      currentTheme = resolved;
+      applyThemeToDocument(resolved);
+      listeners.forEach((l) => l());
+    }
+  }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === "light" ? "dark" : "light"));
-  }, []);
+  }, [setTheme]);
 
   return { theme, setTheme, toggleTheme };
 }

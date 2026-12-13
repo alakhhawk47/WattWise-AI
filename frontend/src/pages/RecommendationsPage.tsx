@@ -105,34 +105,34 @@ export function RecommendationsPage() {
           </p>
           <Link
             to="/dashboard"
-            className="inline-flex items-center justify-center px-lg py-sm rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue mt-sm"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 mt-2 transition-colors"
           >
             Back to Dashboard →
           </Link>
         </section>
       ) : (
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {filtered.map((rec) => {
             const reviewed = isRecResolved(rec);
             const priorityBadge = reviewed
-              ? { label: "Reviewed", cls: "bg-mist-blue text-on-mist-blue" }
+              ? { label: "Reviewed", cls: "bg-info-container text-on-info-container" }
               : rec.priority === "Critical" || rec.priority === "High"
                 ? { label: `${rec.priority} Priority`, cls: "bg-danger-container text-on-danger-container" }
                 : rec.priority === "Medium"
-                  ? { label: "Medium Priority", cls: "bg-warning-container text-on-warning-container" }
+                  ? { label: "Medium Priority", cls: "bg-orange-container text-on-orange-container" }
                   : { label: "Low Priority", cls: "bg-efficient-container text-on-efficient-container" };
 
             return (
               <article
                 key={rec.id}
-                className="bg-surface-card border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md"
+                className="bg-surface-card border border-border rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4"
               >
-                <div className="flex flex-col gap-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-sm">
-                    <span className="px-sm py-xs rounded-full bg-pale-sky border border-border font-label text-label-md text-on-surface">
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="px-3 py-1 rounded-full bg-pale-sky border border-border font-label text-[12px] font-medium text-on-surface">
                       Energy Insight
                     </span>
-                    <span className={cn("px-sm py-xs rounded-full font-label text-label-sm", priorityBadge.cls)}>
+                    <span className={cn("px-2.5 py-0.5 rounded-full font-label text-[11px] font-semibold", priorityBadge.cls)}>
                       {priorityBadge.label}
                     </span>
                   </div>
@@ -140,22 +140,22 @@ export function RecommendationsPage() {
                   <h2 className="font-display text-headline-sm text-on-surface">{rec.problem}</h2>
                   <p className="font-body text-body-md text-on-surface-muted">{rec.reason}</p>
 
-                  <div className="rounded-md bg-pale-sky border border-border p-md">
-                    <p className="font-label text-label-md text-on-surface">Suggested Action</p>
-                    <p className="font-body text-body-sm text-on-surface-muted mt-xs">
+                  <div className="rounded-xl bg-key-insight-bg border border-key-insight-border p-4">
+                    <p className="font-label text-label-md font-semibold text-on-surface">Suggested Action</p>
+                    <p className="font-body text-body-sm text-on-surface-muted mt-1">
                       {rec.suggestedAction}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-md text-body-sm text-efficient font-medium tabular-nums">
+                  <div className="flex flex-wrap items-center gap-4 text-body-sm text-efficient font-medium tabular-nums">
                     <span>Delta / Opportunity: {rec.estimatedSaving}</span>
                     <span>{rec.expectedImpact}</span>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-sm pt-sm border-t border-border">
+                <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-border">
                   {reviewed ? (
-                    <span className="font-label text-label-md text-efficient inline-flex items-center gap-xs">
+                    <span className="font-label text-label-md text-efficient inline-flex items-center gap-1.5">
                       <CheckCircle2 className="h-4 w-4" />
                       Reviewed
                     </span>
@@ -163,7 +163,7 @@ export function RecommendationsPage() {
                     <button
                       type="button"
                       onClick={() => handleMarkReviewed(rec)}
-                      className="px-md py-sm min-h-[40px] rounded-[10px] bg-primary text-on-primary font-label text-label-md hover:bg-slate-blue transition-colors"
+                      className="px-4 py-2 min-h-[40px] rounded-xl bg-primary text-on-primary font-label text-label-md font-semibold hover:bg-primary/90 shadow-xs transition-colors cursor-pointer"
                     >
                       Mark as Reviewed
                     </button>

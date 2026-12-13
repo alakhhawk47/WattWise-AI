@@ -5,6 +5,7 @@ import { AppProvider } from "@/context/AppContext";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { useTheme } from "@/hooks/useTheme";
 import { LandingPage } from "@/pages/LandingPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { OnboardingPage } from "@/pages/OnboardingPage";
@@ -32,6 +33,7 @@ function LazyFallback() {
 }
 
 function App() {
+  useTheme();
   return (
     <BrowserRouter>
       <AuthProvider>
