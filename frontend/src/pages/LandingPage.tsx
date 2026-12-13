@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Moon, Sun } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 import { WattWiseLogo } from "@/components/ui/WattWiseLogo";
 import heroCampusImg from "@/assets/stitch/hero_campus.jpg";
@@ -59,6 +61,7 @@ const CAMPUS_SPACES = [
 
 export function LandingPage() {
   const { user, college, onboardingCompleted, loading } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const [heroIndex, setHeroIndex] = useState(0);
@@ -105,16 +108,16 @@ export function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased">
       {/* Floating Pill-Shaped Header */}
-      <div className="sticky top-4 z-40 px-md md:px-lg pointer-events-none">
-        <header className="max-w-[1200px] mx-auto bg-surface-card/95 backdrop-blur-md border border-border rounded-full px-md md:px-lg h-16 flex items-center justify-between gap-md shadow-md pointer-events-auto">
+      <div className="fixed top-4 inset-x-0 z-40 px-3 sm:px-md md:px-lg pointer-events-none">
+        <header className="max-w-[1200px] mx-auto bg-surface-card/95 backdrop-blur-md border border-border rounded-full px-3 sm:px-md md:px-lg h-16 flex items-center justify-between gap-2 sm:gap-md shadow-md pointer-events-auto">
           <a href="#top" className="shrink-0">
-            <WattWiseLogo />
+            <WattWiseLogo sizeClass="w-8 h-8 sm:w-9 sm:h-9" textClass="text-[16px] sm:text-[18px]" />
           </a>
 
           <nav className="hidden lg:flex items-center gap-lg" aria-label="Primary navigation">
             <a
               href="#top"
-              className="font-label text-label-md text-on-surface border-b-2 border-terracotta pb-0.5"
+              className="font-label text-label-md text-on-surface border-b-2 border-brand-orange pb-0.5"
             >
               Home
             </a>
@@ -144,16 +147,25 @@ export function LandingPage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-sm">
+          <div className="flex items-center gap-1.5 sm:gap-sm shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+              aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+              className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-border bg-surface text-on-surface-muted hover:text-on-surface hover:bg-pale-sky transition-colors cursor-pointer shrink-0"
+            >
+              {theme === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            </button>
             <Link
               to="/login"
-              className="hidden sm:inline-flex items-center justify-center px-md py-xs min-h-10 rounded-full text-on-surface hover:bg-pale-sky font-label text-label-md transition-colors"
+              className="hidden sm:inline-flex items-center justify-center px-md py-xs min-h-10 rounded-full text-on-surface hover:bg-pale-sky font-label text-label-md whitespace-nowrap transition-colors"
             >
               Sign In
             </Link>
             <Link
               to="/login"
-              className="inline-flex items-center justify-center px-4 py-2 min-h-10 rounded-full bg-primary text-on-primary hover:bg-primary/90 font-label text-label-md font-semibold transition-colors"
+              className="inline-flex items-center justify-center px-3 sm:px-4 py-1.5 sm:py-2 min-h-9 sm:min-h-10 rounded-full bg-primary text-on-primary hover:bg-primary/90 font-label text-[12.5px] sm:text-label-md font-semibold whitespace-nowrap transition-colors"
             >
               Get Started
             </Link>
@@ -161,7 +173,7 @@ export function LandingPage() {
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
               aria-label="Open menu"
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-border bg-surface-card text-on-surface"
+              className="lg:hidden inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-border bg-surface-card text-on-surface shrink-0"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 {mobileNavOpen ? "close" : "menu"}
@@ -195,113 +207,121 @@ export function LandingPage() {
       </div>
 
       <main id="top" className="flex-1">
-        {/* Hero Section */}
-        <section className="max-w-[1280px] mx-auto px-md md:px-lg pt-md pb-2xl">
-          <div className="relative rounded-xl overflow-hidden border border-border shadow-md min-h-[560px] md:min-h-[640px] flex items-center">
-            <div className="absolute inset-0" aria-hidden="true">
-              {HERO_SLIDES.map((slide, idx) => (
-                <img
-                  key={slide.alt}
-                  src={slide.src}
-                  alt=""
-                  className={cn(
-                    "absolute inset-0 w-full h-full object-cover transition-opacity duration-700",
-                    idx === heroIndex ? "opacity-100" : "opacity-0"
-                  )}
-                />
-              ))}
-            </div>
+        {/* Hero Section — Edge-to-Edge Fullscreen */}
+        <section className="relative w-full min-h-[680px] lg:min-h-screen flex items-end overflow-hidden">
+          <div className="absolute inset-0" aria-hidden="true">
+            {HERO_SLIDES.map((slide, idx) => (
+              <div
+                key={slide.alt}
+                role="img"
+                aria-label={slide.alt}
+                style={{
+                  backgroundImage: `url(${slide.src})`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center center",
+                }}
+                className={cn(
+                  "absolute inset-0 w-full h-full transition-opacity duration-700",
+                  idx === heroIndex ? "opacity-100" : "opacity-0"
+                )}
+              />
+            ))}
+          </div>
 
-            <div
-              className="absolute inset-0 bg-gradient-to-r from-primary/95 via-primary/88 to-primary/65"
-              aria-hidden="true"
-            />
+          {/* Theme-aware subtle overlay: blue in Light Mode, warm orange gradient in Dark Mode */}
+          <div
+            className="absolute inset-0 bg-gradient-to-r from-[#0F4C8A]/45 via-[#1C7ED6]/35 to-[#249BE8]/28 dark:from-[#B34700]/50 dark:via-[#E8640C]/38 dark:to-[#FF791A]/28 pointer-events-none transition-colors duration-300"
+            aria-hidden="true"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-[#0A2B4F]/45 via-transparent to-[#1B74BC]/12 dark:from-[#3D1602]/45 dark:via-transparent dark:to-[#D95B0E]/12 pointer-events-none"
+            aria-hidden="true"
+          />
 
-            <div className="relative z-10 w-full p-lg md:p-2xl grid grid-cols-1 lg:grid-cols-12 gap-xl items-end">
-              <div className="lg:col-span-7 flex flex-col gap-lg">
-                <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
-                  Smart Campus Energy Intelligence
-                </span>
+          <div className="relative z-10 w-full max-w-[1280px] mx-auto px-md md:px-lg pt-28 pb-12 lg:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-xl items-end">
+            <div className="lg:col-span-7 flex flex-col gap-lg">
+              <span className="font-label text-label-sm font-semibold uppercase tracking-widest text-sky-100 dark:text-orange-200 [text-shadow:0_1px_8px_rgba(0,0,0,0.3)]">
+                Smart Campus Energy Intelligence
+              </span>
 
-                <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-primary text-balance">
-                  Powering Smarter Campuses for a More Sustainable Tomorrow.
-                </h1>
+              <h1 className="font-display text-display-lg-mobile md:text-display-lg text-white text-balance [text-shadow:0_2px_18px_rgba(0,0,0,0.32)]">
+                Powering Smarter Campuses for a More Sustainable Tomorrow.
+              </h1>
 
-                <p className="font-body text-body-lg text-pale-sky max-w-prose">
-                  Understand classroom energy consumption, identify potential electricity wastage, and
-                  turn campus energy data into actionable sustainability insights with WattWise AI.
-                </p>
+              <p className="font-body text-body-lg text-white/95 max-w-prose [text-shadow:0_1px_12px_rgba(0,0,0,0.28)]">
+                Understand classroom energy consumption, identify potential electricity wastage, and
+                turn campus energy data into actionable sustainability insights with WattWise AI.
+              </p>
 
-                <div className="flex flex-wrap items-center gap-md">
-                  <a
-                    href="#preview"
-                    className="inline-flex items-center justify-center gap-sm px-lg py-sm min-h-12 rounded-full bg-surface-card text-primary hover:bg-pale-sky font-label text-label-lg transition-colors"
-                  >
-                    Explore WattWise AI
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      arrow_downward
-                    </span>
-                  </a>
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center justify-center gap-sm px-lg py-sm min-h-12 rounded-full border border-on-primary/40 bg-primary/40 text-on-primary hover:bg-primary/70 font-label text-label-lg transition-colors"
-                  >
-                    Get Started
-                  </Link>
-                </div>
-
-                <p className="font-body text-body-sm text-mist-blue">
-                  Campus energy insights · Explore sample buildings or track your own meters
-                </p>
+              <div className="flex flex-wrap items-center gap-md">
+                <a
+                  href="#preview"
+                  className="inline-flex items-center justify-center gap-sm px-lg py-sm min-h-12 rounded-full bg-white text-[#172B4D] hover:bg-sky-50 dark:bg-[#1C1F23] dark:text-[#F5F6F8] dark:hover:bg-[#252930] shadow-md font-label text-label-lg font-semibold transition-colors"
+                >
+                  Explore WattWise AI
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    arrow_downward
+                  </span>
+                </a>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center justify-center gap-sm px-lg py-sm min-h-12 rounded-full border border-white/55 bg-white/15 backdrop-blur-sm text-white hover:bg-white/25 dark:border-orange-200/40 dark:bg-[#FF791A]/45 dark:hover:bg-[#FF791A]/65 font-label text-label-lg font-semibold transition-colors"
+                >
+                  Get Started
+                </Link>
               </div>
 
-              <div className="lg:col-span-5 flex flex-col items-start lg:items-end justify-end gap-md">
-                {/* Illustrative Product Preview Card */}
-                <div className="bg-surface-card/95 border border-border rounded-lg p-lg shadow-lg w-full max-w-[400px] flex flex-col gap-md">
-                  <div className="flex items-center justify-between border-b border-border pb-sm">
-                    <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-muted">
-                      Live Preview
-                    </span>
-                    <span className="px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
-                      Sample Overview
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-md">
-                    <div>
-                      <p className="font-body text-body-sm text-on-surface-muted">Campus Energy</p>
-                      <p className="font-title text-title-lg text-on-surface tabular-nums">1,284 kWh</p>
-                    </div>
-                    <div>
-                      <p className="font-body text-body-sm text-on-surface-muted">Avg Occupancy</p>
-                      <p className="font-title text-title-lg text-on-surface tabular-nums">68%</p>
-                    </div>
-                    <div>
-                      <p className="font-body text-body-sm text-on-surface-muted">Saving Opportunity</p>
-                      <p className="font-title text-title-lg text-efficient tabular-nums">18% est.</p>
-                    </div>
-                    <div>
-                      <p className="font-body text-body-sm text-on-surface-muted">Classroom Status</p>
-                      <p className="font-title text-title-md text-terracotta-deep">Lab 02 Flagged</p>
-                    </div>
-                  </div>
-                </div>
+              <p className="font-body text-body-sm text-sky-100/95 dark:text-orange-100/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.28)]">
+                Campus energy insights · Explore sample buildings or track your own meters
+              </p>
+            </div>
 
-                <div className="flex items-center gap-xs" role="group" aria-label="Hero slideshow controls">
-                  {HERO_SLIDES.map((s, idx) => (
-                    <button
-                      key={s.alt}
-                      type="button"
-                      onClick={() => setHeroIndex(idx)}
-                      aria-label={`Show slide ${idx + 1}`}
-                      className={cn(
-                        "h-2 rounded-full transition-all duration-state-change",
-                        idx === heroIndex
-                          ? "w-6 bg-surface-card"
-                          : "w-2 bg-surface-card/45 hover:bg-surface-card/75"
-                      )}
-                    />
-                  ))}
+            <div className="lg:col-span-5 flex flex-col items-start lg:items-end justify-end gap-md">
+              {/* Illustrative Product Preview Card */}
+              <div className="bg-surface-card/95 backdrop-blur-sm border border-border rounded-xl p-lg shadow-xl w-full max-w-[400px] flex flex-col gap-md">
+                <div className="flex items-center justify-between border-b border-border pb-sm">
+                  <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-muted">
+                    Live Preview
+                  </span>
+                  <span className="px-sm py-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">
+                    Sample Overview
+                  </span>
                 </div>
+                <div className="grid grid-cols-2 gap-md">
+                  <div>
+                    <p className="font-body text-body-sm text-on-surface-muted">Campus Energy</p>
+                    <p className="font-title text-title-lg text-on-surface tabular-nums">1,284 kWh</p>
+                  </div>
+                  <div>
+                    <p className="font-body text-body-sm text-on-surface-muted">Avg Occupancy</p>
+                    <p className="font-title text-title-lg text-on-surface tabular-nums">68%</p>
+                  </div>
+                  <div>
+                    <p className="font-body text-body-sm text-on-surface-muted">Saving Opportunity</p>
+                    <p className="font-title text-title-lg text-efficient tabular-nums">18% est.</p>
+                  </div>
+                  <div>
+                    <p className="font-body text-body-sm text-on-surface-muted">Classroom Status</p>
+                    <p className="font-title text-title-md text-brand-orange">Lab 02 Flagged</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-xs" role="group" aria-label="Hero slideshow controls">
+                {HERO_SLIDES.map((s, idx) => (
+                  <button
+                    key={s.alt}
+                    type="button"
+                    onClick={() => setHeroIndex(idx)}
+                    aria-label={`Show slide ${idx + 1}`}
+                    className={cn(
+                      "h-2 rounded-full transition-all duration-state-change cursor-pointer",
+                      idx === heroIndex
+                        ? "w-6 bg-white"
+                        : "w-2 bg-white/45 hover:bg-white/75"
+                    )}
+                  />
+                ))}
               </div>
             </div>
           </div>
@@ -323,21 +343,21 @@ export function LandingPage() {
 
         {/* 3-Column Split Photographic Panel */}
         <section id="platform" className="max-w-[1280px] mx-auto px-md md:px-lg pb-3xl">
-          <div className="rounded-xl overflow-hidden border border-border grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-surface-card/30">
+          <div className="rounded-xl overflow-hidden border border-border grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/25">
             <article className="relative h-[400px] md:h-[500px] group overflow-hidden">
               <img
                 src={platformMonitorImg}
                 alt="Modern university academic building"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-primary/95 via-primary/70 to-primary/15 p-lg flex flex-col justify-end gap-sm text-on-primary">
-                <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0D4378]/74 via-[#1C7ED6]/34 to-[#249BE8]/22 dark:from-[#9E3D00]/76 dark:via-[#E8640C]/36 dark:to-[#FF791A]/22 p-lg flex flex-col justify-end gap-sm transition-colors duration-300">
+                <span className="font-label text-label-sm font-semibold uppercase tracking-widest text-sky-200 dark:text-orange-200 [text-shadow:0_1px_6px_rgba(0,0,0,0.35)]">
                   01 · Monitor
                 </span>
-                <h3 className="font-display text-headline-md text-on-primary">
+                <h3 className="font-display text-headline-md text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.35)]">
                   Understand Your Campus.
                 </h3>
-                <p className="font-body text-body-md text-pale-sky">
+                <p className="font-body text-body-md text-white/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.3)]">
                   Explore classroom energy consumption and occupancy patterns through a unified
                   monitoring experience.
                 </p>
@@ -350,14 +370,14 @@ export function LandingPage() {
                 alt="Contemporary university engineering laboratory"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-primary/95 via-primary/70 to-primary/15 p-lg flex flex-col justify-end gap-sm text-on-primary">
-                <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0D4378]/74 via-[#1C7ED6]/34 to-[#249BE8]/22 dark:from-[#9E3D00]/76 dark:via-[#E8640C]/36 dark:to-[#FF791A]/22 p-lg flex flex-col justify-end gap-sm transition-colors duration-300">
+                <span className="font-label text-label-sm font-semibold uppercase tracking-widest text-sky-200 dark:text-orange-200 [text-shadow:0_1px_6px_rgba(0,0,0,0.35)]">
                   02 · Analyze
                 </span>
-                <h3 className="font-display text-headline-md text-on-primary">
+                <h3 className="font-display text-headline-md text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.35)]">
                   See What the Numbers Reveal.
                 </h3>
-                <p className="font-body text-body-md text-pale-sky">
+                <p className="font-body text-body-md text-white/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.3)]">
                   Identify unusual consumption patterns and discover opportunities to improve
                   operational efficiency.
                 </p>
@@ -370,14 +390,14 @@ export function LandingPage() {
                 alt="Sustainable solar-integrated campus courtyard"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-primary/95 via-primary/70 to-primary/15 p-lg flex flex-col justify-end gap-sm text-on-primary">
-                <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0D4378]/74 via-[#1C7ED6]/34 to-[#249BE8]/22 dark:from-[#9E3D00]/76 dark:via-[#E8640C]/36 dark:to-[#FF791A]/22 p-lg flex flex-col justify-end gap-sm transition-colors duration-300">
+                <span className="font-label text-label-sm font-semibold uppercase tracking-widest text-sky-200 dark:text-orange-200 [text-shadow:0_1px_6px_rgba(0,0,0,0.35)]">
                   03 · Optimize
                 </span>
-                <h3 className="font-display text-headline-md text-on-primary">
+                <h3 className="font-display text-headline-md text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.35)]">
                   Turn Insights Into Action.
                 </h3>
-                <p className="font-body text-body-md text-pale-sky">
+                <p className="font-body text-body-md text-white/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.3)]">
                   Use intelligent recommendations to make better energy-management decisions across
                   every block.
                 </p>
@@ -635,14 +655,14 @@ export function LandingPage() {
             alt="Misty mountain valley and evergreen forest"
             className="absolute inset-0 w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-primary/82" />
-          <div className="relative z-10 max-w-[1200px] mx-auto px-md md:px-lg flex flex-col gap-xl text-on-primary">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0F4C8A]/48 via-[#1C7ED6]/38 to-[#249BE8]/28 dark:from-[#B34700]/50 dark:via-[#E8640C]/40 dark:to-[#FF791A]/30 transition-colors duration-300" />
+          <div className="relative z-10 max-w-[1200px] mx-auto px-md md:px-lg flex flex-col gap-xl text-white">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-md">
               <div className="max-w-2xl">
-                <span className="font-label text-label-sm uppercase tracking-widest text-mist-blue">
+                <span className="font-label text-label-sm font-semibold uppercase tracking-widest text-sky-100 dark:text-orange-200 [text-shadow:0_1px_6px_rgba(0,0,0,0.3)]">
                   Sustainability Impact
                 </span>
-                <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-on-primary mt-xs">
+                <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-white mt-xs [text-shadow:0_2px_12px_rgba(0,0,0,0.32)]">
                   Better Energy Decisions. A More Sustainable Future.
                 </h2>
               </div>
@@ -711,14 +731,14 @@ export function LandingPage() {
               alt="Sustainable campus architecture"
               className="absolute inset-0 w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-primary/75" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0F4C8A]/46 via-[#1C7ED6]/38 to-[#249BE8]/30 dark:from-[#B34700]/48 dark:via-[#E8640C]/40 dark:to-[#FF791A]/30 transition-colors duration-300" />
             <div className="relative z-10 flex flex-col items-center gap-lg max-w-2xl">
-              <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-on-primary text-balance">
+              <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-white text-balance [text-shadow:0_2px_16px_rgba(0,0,0,0.35)]">
                 Let&apos;s Build Smarter, More Sustainable Campuses.
               </h2>
               <Link
                 to="/login"
-                className="px-xl py-md min-h-12 rounded-full bg-surface-card text-on-surface hover:bg-pale-sky font-label text-label-lg inline-flex items-center gap-sm transition-colors"
+                className="px-xl py-md min-h-12 rounded-full bg-surface-card text-on-surface hover:bg-pale-sky shadow-lg font-label text-label-lg inline-flex items-center gap-sm transition-colors"
               >
                 Get Started with WattWise AI
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -730,37 +750,37 @@ export function LandingPage() {
         </section>
       </main>
 
-      {/* Deep Slate Editorial Footer */}
-      <footer className="bg-primary text-on-primary pt-2xl pb-xl overflow-hidden relative">
+      {/* Preserved Orange Editorial Footer (Identical in Light & Dark Mode) */}
+      <footer className="bg-[#FF791A] text-white pt-2xl pb-xl overflow-hidden relative">
         <div className="max-w-[1280px] mx-auto px-md md:px-lg flex flex-col gap-xl relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-xl border-b border-surface-card/15 pb-xl">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-xl border-b border-[#1C1F23]/15 pb-xl">
             <div className="md:col-span-5 flex flex-col gap-sm">
               <WattWiseLogo inverted />
-              <p className="font-body text-body-md text-mist-blue max-w-sm mt-xs">
+              <p className="font-body text-body-md text-[#252930] max-w-sm mt-xs">
                 Smarter Campuses. Lower Energy Waste. Intelligent energy monitoring and
                 sustainability analytics for educational institutions.
               </p>
             </div>
-            <div className="md:col-span-2 flex flex-col gap-xs font-body text-body-sm text-mist-blue">
-              <p className="font-label text-label-sm uppercase tracking-wider text-mist-blue mb-xs">
+            <div className="md:col-span-2 flex flex-col gap-xs font-body text-body-sm text-[#252930]">
+              <p className="font-label text-label-sm uppercase tracking-wider text-[#252930] mb-xs">
                 Navigation
               </p>
-              <a href="#top" className="hover:text-on-primary">Home</a>
-              <a href="#platform" className="hover:text-on-primary">Platform</a>
-              <a href="#how-it-works" className="hover:text-on-primary">How It Works</a>
-              <a href="#sustainability" className="hover:text-on-primary">Sustainability</a>
+              <a href="#top" className="hover:text-white">Home</a>
+              <a href="#platform" className="hover:text-white">Platform</a>
+              <a href="#how-it-works" className="hover:text-white">How It Works</a>
+              <a href="#sustainability" className="hover:text-white">Sustainability</a>
             </div>
-            <div className="md:col-span-2 flex flex-col gap-xs font-body text-body-sm text-mist-blue">
-              <p className="font-label text-label-sm uppercase tracking-wider text-mist-blue mb-xs">
+            <div className="md:col-span-2 flex flex-col gap-xs font-body text-body-sm text-[#252930]">
+              <p className="font-label text-label-sm uppercase tracking-wider text-[#252930] mb-xs">
                 Platform
               </p>
-              <Link to="/login" className="hover:text-on-primary">Dashboard</Link>
-              <Link to="/login" className="hover:text-on-primary">Classrooms</Link>
-              <Link to="/login" className="hover:text-on-primary">Analytics</Link>
-              <Link to="/login" className="hover:text-on-primary">Reports</Link>
+              <Link to="/login" className="hover:text-white">Dashboard</Link>
+              <Link to="/login" className="hover:text-white">Classrooms</Link>
+              <Link to="/login" className="hover:text-white">Analytics</Link>
+              <Link to="/login" className="hover:text-white">Reports</Link>
             </div>
-            <div className="md:col-span-3 flex flex-col gap-xs font-body text-body-sm text-mist-blue">
-              <p className="font-label text-label-sm uppercase tracking-wider text-mist-blue mb-xs">
+            <div className="md:col-span-3 flex flex-col gap-xs font-body text-body-sm text-[#252930]">
+              <p className="font-label text-label-sm uppercase tracking-wider text-[#252930] mb-xs">
                 Platform Status
               </p>
               <span>Explore Demo Included</span>
@@ -769,7 +789,7 @@ export function LandingPage() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm font-body text-body-sm text-mist-blue">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm font-body text-body-sm text-[#252930]">
             <span>© {new Date().getFullYear()} WattWise AI. All rights reserved.</span>
             <span>Campus Energy Management Platform</span>
           </div>
