@@ -108,46 +108,48 @@ export function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased">
       {/* Floating Pill-Shaped Header */}
-      <div className="fixed top-4 inset-x-0 z-40 px-3 sm:px-md md:px-lg pointer-events-none">
-        <header className="max-w-[1200px] mx-auto bg-surface-card/95 backdrop-blur-md border border-border rounded-full px-3 sm:px-md md:px-lg h-16 flex items-center justify-between gap-2 sm:gap-md shadow-md pointer-events-auto">
-          <a href="#top" className="shrink-0">
-            <WattWiseLogo sizeClass="w-8 h-8 sm:w-9 sm:h-9" textClass="text-[16px] sm:text-[18px]" />
-          </a>
+      <div className="fixed top-4 inset-x-0 z-40 px-3 sm:px-4 md:px-6 pointer-events-none">
+        <header className="max-w-[1160px] mx-auto bg-surface-card/95 backdrop-blur-md border border-border rounded-full px-3 sm:px-4 md:px-5 h-16 flex items-center justify-between gap-2 md:gap-4 shadow-md pointer-events-auto">
+          <div className="lg:flex-1 flex items-center justify-start min-w-0">
+            <a href="#top" className="shrink-0">
+              <WattWiseLogo sizeClass="w-8 h-8 sm:w-9 sm:h-9" textClass="text-[16px] sm:text-[18px]" />
+            </a>
+          </div>
 
-          <nav className="hidden lg:flex items-center gap-lg" aria-label="Primary navigation">
+          <nav className="hidden lg:flex items-center justify-center gap-5 xl:gap-7 shrink-0" aria-label="Primary navigation">
             <a
               href="#top"
-              className="font-label text-label-md text-on-surface border-b-2 border-brand-orange pb-0.5"
+              className="font-label text-label-md text-on-surface border-b-2 border-brand-orange pb-0.5 whitespace-nowrap"
             >
               Home
             </a>
             <a
               href="#platform"
-              className="font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors"
+              className="font-label text-label-md text-on-surface-muted hover:text-on-surface whitespace-nowrap transition-colors"
             >
               Platform
             </a>
             <a
               href="#how-it-works"
-              className="font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors"
+              className="font-label text-label-md text-on-surface-muted hover:text-on-surface whitespace-nowrap transition-colors"
             >
               How It Works
             </a>
             <a
               href="#sustainability"
-              className="font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors"
+              className="font-label text-label-md text-on-surface-muted hover:text-on-surface whitespace-nowrap transition-colors"
             >
               Sustainability
             </a>
             <a
               href="#about"
-              className="font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors"
+              className="font-label text-label-md text-on-surface-muted hover:text-on-surface whitespace-nowrap transition-colors"
             >
               About
             </a>
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-sm shrink-0">
+          <div className="lg:flex-1 flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
@@ -159,7 +161,7 @@ export function LandingPage() {
             </button>
             <Link
               to="/login"
-              className="hidden sm:inline-flex items-center justify-center px-md py-xs min-h-10 rounded-full text-on-surface hover:bg-pale-sky font-label text-label-md whitespace-nowrap transition-colors"
+              className="hidden sm:inline-flex items-center justify-center px-3.5 py-1.5 min-h-9 rounded-full text-on-surface hover:bg-pale-sky font-label text-label-md whitespace-nowrap transition-colors"
             >
               Sign In
             </Link>
@@ -183,7 +185,7 @@ export function LandingPage() {
         </header>
 
         {mobileNavOpen && (
-          <div className="lg:hidden max-w-[1200px] mx-auto mt-sm bg-surface-card border border-border rounded-lg p-md shadow-md pointer-events-auto flex flex-col gap-sm animate-slide-up">
+          <div className="lg:hidden max-w-[1160px] mx-auto mt-sm bg-surface-card border border-border rounded-lg p-md shadow-md pointer-events-auto flex flex-col gap-sm animate-slide-up">
             <a href="#top" onClick={() => setMobileNavOpen(false)} className="py-xs font-label text-label-lg text-on-surface">
               Home
             </a>
@@ -228,27 +230,23 @@ export function LandingPage() {
             ))}
           </div>
 
-          {/* Theme-aware subtle overlay: blue in Light Mode, warm orange gradient in Dark Mode */}
+          {/* Theme-aware subtle tint overlay (<= 10% opacity): blue in Light Mode, orange in Dark Mode */}
           <div
-            className="absolute inset-0 bg-gradient-to-r from-[#0F4C8A]/45 via-[#1C7ED6]/35 to-[#249BE8]/28 dark:from-[#B34700]/50 dark:via-[#E8640C]/38 dark:to-[#FF791A]/28 pointer-events-none transition-colors duration-300"
-            aria-hidden="true"
-          />
-          <div
-            className="absolute inset-0 bg-gradient-to-t from-[#0A2B4F]/45 via-transparent to-[#1B74BC]/12 dark:from-[#3D1602]/45 dark:via-transparent dark:to-[#D95B0E]/12 pointer-events-none"
+            className="absolute inset-0 bg-gradient-to-r from-[#249BE8]/10 via-[#249BE8]/8 to-[#249BE8]/5 dark:from-[#FF791A]/10 dark:via-[#FF791A]/8 dark:to-[#FF791A]/5 pointer-events-none transition-colors duration-300"
             aria-hidden="true"
           />
 
           <div className="relative z-10 w-full max-w-[1280px] mx-auto px-md md:px-lg pt-28 pb-12 lg:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-xl items-end">
             <div className="lg:col-span-7 flex flex-col gap-lg">
-              <span className="font-label text-label-sm font-semibold uppercase tracking-widest text-sky-100 dark:text-orange-200 [text-shadow:0_1px_8px_rgba(0,0,0,0.3)]">
+              <span className="font-label text-label-sm font-semibold uppercase tracking-widest text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
                 Smart Campus Energy Intelligence
               </span>
 
-              <h1 className="font-display text-display-lg-mobile md:text-display-lg text-white text-balance [text-shadow:0_2px_18px_rgba(0,0,0,0.32)]">
+              <h1 className="font-display text-display-lg-mobile md:text-display-lg text-white text-balance drop-shadow-[0_2px_16px_rgba(0,0,0,0.7)]">
                 Powering Smarter Campuses for a More Sustainable Tomorrow.
               </h1>
 
-              <p className="font-body text-body-lg text-white/95 max-w-prose [text-shadow:0_1px_12px_rgba(0,0,0,0.28)]">
+              <p className="font-body text-body-lg text-white max-w-prose drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]">
                 Understand classroom energy consumption, identify potential electricity wastage, and
                 turn campus energy data into actionable sustainability insights with WattWise AI.
               </p>
@@ -265,13 +263,13 @@ export function LandingPage() {
                 </a>
                 <Link
                   to="/login"
-                  className="inline-flex items-center justify-center gap-sm px-lg py-sm min-h-12 rounded-full border border-white/55 bg-white/15 backdrop-blur-sm text-white hover:bg-white/25 dark:border-orange-200/40 dark:bg-[#FF791A]/45 dark:hover:bg-[#FF791A]/65 font-label text-label-lg font-semibold transition-colors"
+                  className="inline-flex items-center justify-center gap-sm px-lg py-sm min-h-12 rounded-full border border-white/60 bg-black/25 backdrop-blur-sm text-white hover:bg-black/35 dark:border-orange-200/45 dark:bg-[#FF791A]/45 dark:hover:bg-[#FF791A]/65 font-label text-label-lg font-semibold transition-colors"
                 >
                   Get Started
                 </Link>
               </div>
 
-              <p className="font-body text-body-sm text-sky-100/95 dark:text-orange-100/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.28)]">
+              <p className="font-body text-body-sm text-white/95 [text-shadow:0_1px_10px_rgba(0,0,0,0.65)]">
                 Campus energy insights · Explore sample buildings or track your own meters
               </p>
             </div>
@@ -655,14 +653,14 @@ export function LandingPage() {
             alt="Misty mountain valley and evergreen forest"
             className="absolute inset-0 w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0F4C8A]/48 via-[#1C7ED6]/38 to-[#249BE8]/28 dark:from-[#B34700]/50 dark:via-[#E8640C]/40 dark:to-[#FF791A]/30 transition-colors duration-300" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#249BE8]/10 via-[#249BE8]/8 to-[#249BE8]/5 dark:from-[#FF791A]/10 dark:via-[#FF791A]/8 dark:to-[#FF791A]/5 transition-colors duration-300" />
           <div className="relative z-10 max-w-[1200px] mx-auto px-md md:px-lg flex flex-col gap-xl text-white">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-md">
               <div className="max-w-2xl">
-                <span className="font-label text-label-sm font-semibold uppercase tracking-widest text-sky-100 dark:text-orange-200 [text-shadow:0_1px_6px_rgba(0,0,0,0.3)]">
+                <span className="font-label text-label-sm font-semibold uppercase tracking-widest text-sky-100 dark:text-orange-200 [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]">
                   Sustainability Impact
                 </span>
-                <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-white mt-xs [text-shadow:0_2px_12px_rgba(0,0,0,0.32)]">
+                <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-white mt-xs [text-shadow:0_2px_18px_rgba(0,0,0,0.65)]">
                   Better Energy Decisions. A More Sustainable Future.
                 </h2>
               </div>
@@ -750,19 +748,19 @@ export function LandingPage() {
         </section>
       </main>
 
-      {/* Preserved Orange Editorial Footer (Identical in Light & Dark Mode) */}
-      <footer className="bg-[#FF791A] text-white pt-2xl pb-xl overflow-hidden relative">
+      {/* Theme-Aware Brand Footer (Blue in Light Mode, Existing Orange in Dark Mode) */}
+      <footer className="bg-[#249BE8] dark:bg-[#FF791A] text-white pt-2xl pb-xl overflow-hidden relative transition-colors duration-300">
         <div className="max-w-[1280px] mx-auto px-md md:px-lg flex flex-col gap-xl relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-xl border-b border-[#1C1F23]/15 pb-xl">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-xl border-b border-white/20 dark:border-[#1C1F23]/15 pb-xl">
             <div className="md:col-span-5 flex flex-col gap-sm">
               <WattWiseLogo inverted />
-              <p className="font-body text-body-md text-[#252930] max-w-sm mt-xs">
+              <p className="font-body text-body-md text-[#E8F1FC] dark:text-[#252930] max-w-sm mt-xs">
                 Smarter Campuses. Lower Energy Waste. Intelligent energy monitoring and
                 sustainability analytics for educational institutions.
               </p>
             </div>
-            <div className="md:col-span-2 flex flex-col gap-xs font-body text-body-sm text-[#252930]">
-              <p className="font-label text-label-sm uppercase tracking-wider text-[#252930] mb-xs">
+            <div className="md:col-span-2 flex flex-col gap-xs font-body text-body-sm text-[#E8F1FC] dark:text-[#252930]">
+              <p className="font-label text-label-sm uppercase tracking-wider text-white dark:text-[#252930] mb-xs">
                 Navigation
               </p>
               <a href="#top" className="hover:text-white">Home</a>
@@ -770,8 +768,8 @@ export function LandingPage() {
               <a href="#how-it-works" className="hover:text-white">How It Works</a>
               <a href="#sustainability" className="hover:text-white">Sustainability</a>
             </div>
-            <div className="md:col-span-2 flex flex-col gap-xs font-body text-body-sm text-[#252930]">
-              <p className="font-label text-label-sm uppercase tracking-wider text-[#252930] mb-xs">
+            <div className="md:col-span-2 flex flex-col gap-xs font-body text-body-sm text-[#E8F1FC] dark:text-[#252930]">
+              <p className="font-label text-label-sm uppercase tracking-wider text-white dark:text-[#252930] mb-xs">
                 Platform
               </p>
               <Link to="/login" className="hover:text-white">Dashboard</Link>
@@ -779,8 +777,8 @@ export function LandingPage() {
               <Link to="/login" className="hover:text-white">Analytics</Link>
               <Link to="/login" className="hover:text-white">Reports</Link>
             </div>
-            <div className="md:col-span-3 flex flex-col gap-xs font-body text-body-sm text-[#252930]">
-              <p className="font-label text-label-sm uppercase tracking-wider text-[#252930] mb-xs">
+            <div className="md:col-span-3 flex flex-col gap-xs font-body text-body-sm text-[#E8F1FC] dark:text-[#252930]">
+              <p className="font-label text-label-sm uppercase tracking-wider text-white dark:text-[#252930] mb-xs">
                 Platform Status
               </p>
               <span>Explore Demo Included</span>
@@ -789,7 +787,7 @@ export function LandingPage() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm font-body text-body-sm text-[#252930]">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm font-body text-body-sm text-[#E8F1FC] dark:text-[#252930]">
             <span>© {new Date().getFullYear()} WattWise AI. All rights reserved.</span>
             <span>Campus Energy Management Platform</span>
           </div>
